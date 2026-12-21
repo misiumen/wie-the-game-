@@ -1,204 +1,163 @@
 "use strict";
-const speakers=['Sołtys Józwa','Babka Rozalia','Hanka z kuźni','Ksiądz Leon','Ten spod ziemi','Mały Franek','Stach Bimbrownik','Kapitan Wrona'];
-const stats=['Zdrowie','Majątek','Szacunek','Rozum'];
-const jobs=[
- ['Kowal','Kowalka','Po ojcu została ci kuźnia. Po wojsku zostały zlecenia na podkowy rozmiaru sto osiem.',[12,0,0,0]],
- ['Młynarz','Młynarka','Mieszkasz we młynie na Czarnej. Z każdej miarki mąki zostaje ci garść na sprzedaż.',[0,12,0,0]],
- ['Listonosz','Listonoszka','Znasz każdą furtkę w Wilczych Dołach. Ludzie ufają ci nawet w sprawach, których nie powierzyliby księdzu.',[0,0,12,0]],
- ['Nauczyciel','Nauczycielka','Uczysz w jednej izbie sześć roczników. Trudno cię czymkolwiek zdziwić.',[0,0,0,12]],
- ['Pszczelarz','Pszczelarka','Masz siedem uli pod lasem. Za słoik lipowego można tu dostać więcej niż za złotówkę.',[6,6,0,0]],
- ['Krawiec','Krawcowa','Szyjesz ludziom ubrania od chrztu po pogrzeb. Podczas przymiarek sporo można usłyszeć.',[0,0,6,6]]
-];
-const past=[
- 'Twój brat Witek zaginął na froncie. Od dziewięciu lat w Wigilię czeka na niego talerz.',
- 'Babcia nauczyła cię jednego zaklęcia. Działa na brodawki i podobno na śmierć.',
- 'W dzieciństwie przez trzy dni nikt nie mógł cię znaleźć. Potem studnia wypluła cię razem z wiadrem.',
- 'Twój ojciec zbudował pierwszy kocioł dla wojska. Matka do dziś nie pozwala w domu gwizdać.'
-];
-const pick=a=>a[Math.floor(Math.random()*a.length)];
-function start(){
- const face=pick([8,9,10,11]), female=face>=10, job=pick([0,1,2,3,4,5]), history=pick([0,1,2,3]);
- const name=pick(female?['Jadwiga','Helena','Antonina','Zofia','Józefa','Marianna']:['Jan','Władysław','Franciszek','Józef','Kazimierz','Antoni'])+' '+pick(['Kłos','Pietrzak','Zając','Kruk','Wróbel','Mazur','Wilk','Kaczmarek','Żuraw','Bąk']);
- const age=(face%2?43:26)+Math.floor(Math.random()*11);
- const pool=side.map((_,i)=>i), deck={};
- for(const d of [2,6,9,12,15,17]) deck[d]=pool.splice(Math.floor(Math.random()*pool.length),1)[0];
- return {face,job,history,name,age,deck,day:1,log:[],flags:{},values:[62,50,53,65].map((v,i)=>v+jobs[job][3][i]+pick([-4,0,4])),phase:'choice'};
-}
-// A scene contains a speaker, a prompt and two replies. Effects follow the order of stats.
-const c=(person,text,...choices)=>({person,text,choices});
-const a=(label,effects,result,flag='',icon='')=>({label,effects,result,flag,icon});
-const side=[
- c(6,'Pędziłem ze śliwek, jak Pan Bóg przykazał. A z rurki zamiast gorzały leci czas. Łykniesz, zanim się ulotni?',
- a('Jeden kieliszek',[16,0,0,-12],'Znika ból w krzyżu i ostatnie trzy lata wspomnień.'),
- a('Sprzedajmy to',[-5,17,-8,0],'Rejent kupuje całą partię. Nazajutrz idzie do pierwszej komunii.')),
- c(3,'Organista zmarł w czwartek. Gra dalej. Rodzina chce pensję, a ja się pytam, czy nie lepiej kupić nowy miech?',
- a('Dorzucę do pensji',[0,-12,14,4],'Wdowa płacze ze wzruszenia. Z chóru płynie wyjątkowo radosny marsz żałobny.'),
- a('Naprawię miech',[-9,15,0,-5],'Z wnętrza organów wypadają trzy monety i czyjeś ostatnie tchnienie.')),
- c(5,'W sadzie rosną gruszki z zębami. Wczoraj jedna chapnęła mnie w palec. Może je strząśniemy, póki śpią?',
- a('Wejdę na drzewo',[-14,10,10,0],'Dwie gruszki wgryzają ci się w łydkę. Dentysta bierze resztę na naukę.'),
- a('Postawię płot',[0,-11,0,11],'W nocy zza płotu słychać zgrzytanie. Rano na ziemi leży pierwszy mleczak.')),
- c(0,'Gmina daje po pięć złotych za każdy niewybuch. Za wybuch już nie. Te pod twoją stodołą wyglądają dość porządnie.',
- a('Zaniosę do gminy',[-13,21,0,-6],'Przez całą drogę do urzędu coś cyka. Na szczęście to tylko serce.'),
- a('Oddam saperom',[0,-5,9,7],'Saperzy wynoszą pięć pocisków i jeden termos. Termos wybucha za wsią.')),
- c(1,'Na ból w kościach mam maść z żywokostu. Na ból duszy mam drugą, droższą. Którą ci zapakować?',
- a('Tę na kości',[22,-11,0,0],'Pierwszy raz od żniw wstajesz z łóżka bez pomocy laski i świętych.'),
- a('Tę na duszę',[0,-15,0,23],'Sny pachną miętą. Ktoś we śnie starannie zamiata ci wszystkie kąty.')),
- c(2,'Lokomobila hrabiego gwizdkiem wywołuje deszcz. Za suszę zapłaci gmina, za słoneczne wesele płaci hrabia. Co odkręcić?',
- a('Niech leje',[-6,0,19,0],'Po dwóch godzinach wieś ma wodę, a hrabia pierwsze w powiecie wesele podwodne.'),
- a('Zakręć zawór',[0,18,-14,0],'Młodzi jadą do ślubu w otwartym aucie. Kurz długo osiada na polach.')),
- c(7,'Szukam kogoś na wartę przy składzie części. Gdyby któraś noga chciała wrócić na front, trzeba ją zagadać.',
- a('Wezmę nocną zmianę',[-6,18,0,-11],'Do świtu opowiadasz stalowej nodze o grzybach. O czwartej prosi o przepis na rydze.'),
- a('Wolę się wyspać',[12,0,-8,4],'Śpisz jak kamień. Rano za oknem o jeden ślad przypominający lej po bombie więcej.')),
- c(5,'W rowie leży mosiężny bocian z połamanym skrzydłem. Ma w dziobie zawiniątko. Rusza się.',
- a('Naprawię skrzydło',[0,-12,15,3],'Bocian dolatuje do kuźni. Hanka ma od dziś małą, zdrową tokarkę.'),
- a('Zajrzę do środka',[0,14,-6,-8],'Zawiniątko pełne jest drobnych. Każdy grosz ma twoją twarz i inną datę śmierci.')),
- c(6,'Przyjechał poborca. Widzę, że u ciebie sporo miejsca w komórce. Schowamy tam aparaturę czy poborcę?',
- a('Aparaturę',[0,12,0,-7],'Całą noc kapie. O świcie Stach płaci czynsz w gotówce i przeprasza za zapach.'),
- a('Poborcę',[-8,-5,19,0],'Poborca wychodzi po obiedzie, syty i udobruchany. Wieś przypisuje ci zasługi dyplomatyczne.')),
- c(3,'Na plebanii objawiła się święta na kromce chleba. Tylko patrzeć, jak się zjadą pielgrzymi. A chleb czerstwieje.',
- a('Zrobię grzanki',[13,0,-12,7],'Z masłem i czosnkiem. Ksiądz bierze dokładkę, choć twierdzi, że z żalu.'),
- a('Wynajmę pokoje',[-8,19,0,-4],'Do niedzieli śpisz w chlewie. Za to pielgrzymi płacą z góry.')),
- c(1,'Twoje odbicie przyszło do mnie po poradę. Powiada, że ma już dosyć życia na odwrót. Zamienicie się na jeden dzień?',
- a('Niech sobie pożyje',[17,0,-12,-6],'Wracasz po dniu odpoczynku. We wsi wszyscy obrażeni, za to dom lśni.'),
- a('Zasłonię lustra',[0,-6,0,12],'Kupujesz czarny aksamit. Przez pierwszą godzinę ktoś szarpie go z drugiej strony.')),
- c(2,'Sprowadzili elektryczność! Tylko jeden kabel dochodzi do wsi. Podpiąć ochronkę czy twoją chałupę?',
- a('Ochronkę',[0,-6,18,0],'Dzieci czytają do późna. Tobie na dobranoc zostaje księżyc.'),
- a('Mój dom',[9,6,-14,4],'Można pracować po zmroku. Można też leżeć i patrzeć na żarówkę. Wybierasz jedno i drugie.')),
- c(0,'Sąsiad wyorał granicę z zaświatami. Teraz nie wiadomo, kto ma płacić za miedzę. Podejmiesz się pomiarów?',
- a('Pójdę z łańcuchem',[0,15,6,-14],'Po tamtej stronie znaleźli się świadkowie sprzed rozbiorów. Każdy pamiętał inną granicę.'),
- a('Dam na geodetę',[0,-12,5,11],'Geodeta stawia słupek, kreśli mapę i wraca o trzy centymetry niższy.')),
- c(4,'Sprzedaj mi jedną ciepłą chwilę. Tę, gdy matka rozcierała ci zmarznięte dłonie. Dam ci za nią pełną garść srebra.',
- a('Bierz',[0,24,0,-18],'Srebro parzy. Od tej pory pamiętasz śnieg, drogę i zamknięte drzwi.'),
- a('Zostaje ze mną',[-6,0,0,15],'Mróz łapie za palce. Wiesz już, że za zakrętem ktoś na ciebie czeka.'))
-];
-const work=[
- c(2,'Tylko ty we wsi potrafisz zgrzać pękniętą stal żniwiarza. Mam tu jego szczękę. Zrobimy z niej pług czy sprzedamy wojsku?',
- a('Wykuję pług',[-10,0,22,4],'Za pługiem rusza cała wieś. Stal pamięta, jak się gryzie, i sama kruszy skiby.'),
- a('Zostawię zęby',[0,23,-12,-4],'Kapitan przysyła kopertę. Przed następnym kuciem trzeba będzie zmyć krew.')),
- c(1,'Pod kołem twojego młyna mielą się nocą ludzkie sny. Odważysz mi funt? Mam we wsi pięcioro bezsennych.',
- a('Dla całej piątki',[-7,-6,17,9],'Nad ranem pięć osób śni ten sam sen. Podobno jesteś w nim kimś ważnym.'),
- a('Sprzedam do miasta',[0,21,-10,-4],'Piekarz sprzedaje bułki na dobranoc. Nareszcie stać cię na własny chleb.')),
- c(7,'W twojej torbie jest list do żołnierza poległego pod Łomżą. Przepisy nakazują zwrot. Adresat czeka za rogiem.',
- a('Doręczę osobiście',[0,9,14,-10],'Kościstym palcem kwituje odbiór. Daje ci napiwek w carskim złocie.'),
- a('Odeślę do matki',[0,0,-6,17],'W liście był tylko zasuszony listek. Matka wkłada go z powrotem do rodzinnej Biblii.')),
- c(5,'W szkolnym atlasie jest nowa wyspa. Jak jej Zośka z ostatniej ławki dotknęła palcem, to się jej rękaw zamoczył. Będzie z tego sprawdzian?',
- a('Zrobimy wyprawę',[-9,0,17,7],'Klasa wraca boso, za to każdy już wie, co to przypływ.'),
- a('Sprzedam atlas',[0,18,-8,0],'Profesor z Krakowa przysyła pieniądze. Pocztówka z wyspy przychodzi mokra.')),
- c(3,'Twoje pszczoły ulepiły z wosku idealną kopię kościoła. W środku ktoś odprawia mszę. Kupię, zanim dojdą do tacy.',
- a('Oddam za pół ceny',[0,10,12,-5],'Na niedzielnej sumie słychać teraz dwa kazania. Krótsze zbiera lepsze recenzje.'),
- a('Zostawię w ulu',[12,-6,0,12],'Miód z tego ula smakuje jak dzieciństwo. Leczy też niestrawność.')),
- c(6,'Uszyjesz mi spodnie z munduru po dziadku? Ostrzegam, że materiał na dźwięk trąbki sam biegnie do ataku.',
- a('Wszyję mocny pas',[-8,19,6,0],'Stach przywiązuje pas do płotu. Na hejnał z Krakowa wyrywa trzy sztachety.'),
- a('Uszyję kołdrę',[12,0,-7,11],'Ciężka, ciepła i raz na dobę sama się ściele.'))
-];
-const memories=[
- c(5,'Z pudła po amunicji słychać głos. Mówi, że ma na imię Witek i że u was zawsze stawiają dla niego talerz.',
- a('Otworzę pudło',[0,0,9,-14],'W środku jest list od brata. „Oni trzymają nas w kotle. Zgaście ogień”.','truth'),
- a('Zaniosę je do domu',[-6,0,0,14],'Rozmawiacie przez wieko do świtu. Witek pyta, czy matka dalej przesala rosół.')),
- c(1,'Pamiętasz babcine zaklęcie? Mam tu żabę, co od wtorku nie żyje. I brodawkę. Wybieraj.',
- a('Spróbuję na żabie',[-9,0,8,-4],'Żaba otwiera oczy. „Odłączcie kocioł” – mówi głosem babci.','truth'),
- a('Pokaż brodawkę',[0,12,7,0],'Brodawka znika. Po godzinie przed domem stoi kolejka.')),
- c(4,'Pamiętasz wiadro? Przez trzy dni nosiłem cię na rękach, bo na dnie było tyle szkła. Chcesz pamiętać resztę?',
- a('Pokaż mi dno',[0,0,0,-12],'Za szkłem kotła śpią żołnierze, tysiące. Piec karmi się ich snami.','truth'),
- a('Wolę zapomnieć',[9,0,0,9],'Znów umiesz patrzeć w studnię bez zawrotów głowy.')),
- c(2,'W płaszczu twojego ojca znalazłam instrukcję do kotła. Ostatnią stronę zaszyto w podszewce. Przeczytać?',
- a('Czytaj na głos',[0,0,5,-11],'„Po trzecim gwizdku załoga traci ciało. W żadnym razie nie podtrzymywać ognia”.','truth'),
- a('Sprzedam ją',[0,17,-6,0],'Oficer płaci bez targowania. Papier spala w twoim piecu.'))
-];
-function scene(s){
- const f=s.flags;
- if(s.deck[s.day]!==undefined)return side[s.deck[s.day]];
- switch(s.day){
- case 1:return c(0,'Na twoim polu stoi żelazny żniwiarz. Od wojny nie miał węgla w kotle, a dziś nad ranem zapukał mi w okno i pytał o ciebie.',
- a('Pójdę z latarnią',[-6,0,10,-7],'W świetle latarni otwiera się właz. Z pustej kabiny wypada gorący klucz i blaszka z twoim nazwiskiem.','key','lamp'),
- a('Zarygluję drzwi',[6,0,-10,5],'Zasypiasz przy piecu. Rano na drzwiach wisi wezwanie do wojska, przybite gwoździem grubości kciuka.','door','lock'));
- case 3:return c(5,'Wojskowi pytali, kto zabrał im z wagonu miedziany drut. Ja tylko chciałem zrobić radio, żeby mama mogła słuchać muzyki.',
- a('Wezmę winę na siebie',[0,-14,16,0],'Grzywna boli. Wieczorem przez ścianę słyszysz, jak matka Franka tańczy do walca.','boy'),
- a('Oddaj drut',[0,10,-7,4],'Kapitan wypłaca znaleźne. Franek do końca dnia kopie kamienie pod twoim oknem.'));
- case 4:return f.key?c(2,'Ten klucz pasuje do kotła. Gdy przyłożyć ucho, słychać cały pułk. Śpiewają, żeby ich wypuścić. Przekręcisz?',
- a('Otworzę zawór',[-10,0,7,-4],'Para układa się w ludzkie twarze. Hanka zdejmuje z zaworu pierścień hamulca.','brake'),
- a('Oddam klucz Hance',[0,15,0,3],'Hanka płaci z góry za możliwość rozebrania zamka. Zostawia ci mosiężny gwizdek.','whistle')):
- c(7,'Z wezwania wynika, że od siedmiu lat służysz w kotle numer sześć. Można to odkręcić. Stawka urzędowa albo dzień przy saperach.',
- a('Zapłacę za pieczątkę',[0,-12,0,10],'Na kwicie czytasz „zwolnienie z obowiązku pośmiertnego”. Do kwitu przypięto gwizdek.','whistle'),
- a('Idę do saperów',[-14,6,9,0],'Rozbierasz wrak. W kieszeni zostaje żelazny pierścień z napisem „hamulec”.','brake'));
- case 5:return work[s.job];
- case 7:return c(4,'W Zaduszki żniwiarz zejdzie pod ziemię po swoich poległych. Potrzebuję przewodnika. W zamian oddam ci dziesięć lat życia.',
- a('Podaj mi rękę',[19,0,0,-15],'Dłoń jest zimna i ma o trzy palce za dużo. Na twoim nadgarstku zostaje czarna obręcz.','pact'),
- a('Zawołam księdza',[0,-9,10,5],'Ksiądz przychodzi z krzyżem i dubeltówką. Zostawia obie rzeczy, zabiera zapłatę.'));
- case 8:return f.boy?c(5,'W radiu usłyszałem, dokąd idzie żniwiarz! Pod kościołem ma być brama. Przyniosłem słuchawki w podzięce za tamtą grzywnę.',
- a('Posłucham',[0,5,0,-6],'Słyszysz trzy niskie tony. Zapisujesz melodię na mankiecie.','song'),
- a('Ostrzeżmy wieś',[0,0,14,6],'W każdym domu ktoś pakuje tobołek. Matka Franka przynosi ci gorącą zupę.')):
- c(6,'Mały chce odkupić drut od kapitana. Nie stać go, więc załatwiłem drugi. Prosto ze słupa. Dorzucisz do radia?',
- a('Dorzucę',[0,-12,12,0],'Radio odbiera sygnał spod kościoła. Trzy niskie tony. Franek uczy cię melodii.','song'),
- a('Sprzedaj miedź',[0,11,-6,0],'Stach dzieli się utargiem. Franek znów przychodzi pod twoje okno z zapasem kamieni.'));
- case 10:return c(3,'Pod kościołem jest brama z żelaza. Dzwon trzyma ją zamkniętą, ale wczoraj pękło serce. Damy nowe czy zamurować zejście?',
- a('Kupię nowe serce',[0,-17,9,4],'Serce odlano z łusek. Przy pierwszym uderzeniu spod posadzki dobiega ryk.','bell'),
- a('Pomogę z murem',[-14,7,5,0],'Przez noc stawiasz trzy warstwy cegieł. Rano ktoś od drugiej strony zawiesza na nich obrazek.','wall'));
- case 11:return memories[s.history];
- case 13:return f.pact?c(4,'Obręcz już ciasna? Przynieś mi z cmentarza ziemi, a poluzuję. Niech umarli poczują zapach domu.',
- a('Przyniosę ziemię',[8,0,-9,-7],'Obręcz pęka, a na dłoni otwiera się złote oko. Widzisz drogę pod kościół.','guide'),
- a('Zerwę umowę',[-18,0,0,14],'Oddajesz pożyczone lata. W ciągu minuty siwieje ci skroń.')):
- c(1,'Ksiądz mówił, że masz w domu dubeltówkę. Zwykły śrut podziemnego nie ruszy. Mogę odlać kulę z twojej srebrnej łyżki.',
- a('Przetop łyżkę',[0,-10,0,12],'Kula drży w kieszeni, gdy zbliżasz się do kościoła.','silver'),
- a('Sprzedam broń',[0,20,-7,-5],'Kupiec bierze też krzyż. Tej nocy z piwnicy dobiega cichy śmiech.'));
- case 14:return c(7,'Za dwa dni do wsi wejdą moi ludzie. Potrzeba kwater. Za izbę płacę jak za hotel, za stodołę jak za izbę.',
- a('Oddam im dom',[-7,22,-9,0],'Żołnierze palą w piecu twoim płotem. W zamian dostajesz przepustkę.','army'),
- a('Ukryję sąsiadów',[0,-12,18,0],'W komórce mieści się sześć osób i jedna koza. Każde z osobna obiecuje pomoc.','village'));
- case 16:return f.bell?c(3,'Dzwon odzywa się sam. Za każdym uderzeniem jedno nazwisko znika z księgi zmarłych. Została ostatnia strona.',
- a('Zatrzymam dzwon',[-12,0,11,6],'Zawisasz na sznurze. Dzwon milknie tuż przed nazwiskiem twojej matki.','saved'),
- a('Niech bije',[0,6,-6,-10],'Z cmentarza wychodzą ludzie w odświętnych ubraniach. Każdy niesie grosz dla przewoźnika.','dead')):
- c(2,'Mur się trzyma, tylko cały kościół przesunął się o dwa metry. Mogę go przykuć do skały albo do żniwiarza.',
- a('Do skały',[0,-14,12,4],'Kotwy trzymają. Nad ranem kościół próbuje jeszcze podskoczyć.','saved'),
- a('Do żniwiarza',[-8,10,0,-5],'Żniwiarz klęka pod ciężarem. Z kotła dobiega westchnienie ulgi.','chain'));
- case 18:return f.army?c(7,'Przepustkę masz. Mogę cię zabrać za rzekę. Z tym że w ciężarówce czeka już rodzina młynarza. Kogoś trzeba wysadzić.',
- a('Rezerwuję miejsce',[9,0,-17,0],'Kapitan wpisuje cię na listę. Młynarz w milczeniu wyciąga z wozu walizkę.','ride'),
- a('Pojadą wszyscy',[0,-12,17,0],'Za twoje pieniądze żołnierze dokupują paliwo. Drugim kursem wywiozą dzieci.','evac')):
- c(0,'Ci z komórki dotrzymali słowa. Jedni zbijają tratwy, drudzy niosą narzędzia. Do czego ci bardziej potrzeba rąk?',
- a('Wywieźmy dzieci',[-9,0,16,0],'Przed zmierzchem po drugiej stronie rzeki płoną już małe ogniska.','evac'),
- a('Wzmocnimy hamulec',[0,-8,0,10],'Sąsiedzi przez noc kują drugi pierścień. Wytrzyma nawet pod ciężarem kościoła.','brake'));
- case 19:return c(2,f.truth?'Wiesz już, że w kotle śpią ludzie. Mogę ich obudzić, jeśli zagasimy palenisko. Trzeba będzie wejść do środka.':'Znam sposób na żniwiarza. Trzeba zgasić ogień w kotle. Tyle że z wnętrza ktoś woła cię po imieniu.',
- a(f.truth?'Odłączę dopływ pary':'Wejdę do kotła',f.truth?[-4,0,5,6]:[-14,0,0,-12],'Z ostatniej iskry wyskakuje na podłogę cień żołnierza. Potem następny.','cold'),
- a('Podtrzymam ogień',[7,-9,0,4],'Szufla węgla i maszyna prostuje nogi. Teraz słucha nawet szeptu.','hot'));
- case 20:return c(0,'Jutro Zaduszki. Od rana żniwiarz ryje w stronę kościoła. Została nam jedna noc. Czego ci trzeba?',
- a('Ludzi do pomocy',s.values[2]>=55?[12,-4,0,5]:[8,-18,0,4],s.values[2]>=55?'Pół wsi staje pod twoim oknem. Niosą lampy, chleb i widły.':'Za ostatnie drobne wynajmujesz kilku parobków. Przynoszą lampy i własne widły.','crowd'),
- a('Chwili spokoju',[6,0,-5,17],'W domu ciepło. Na stole chleb z masłem. Jesz powoli, aż wstaje bladoniebieski świt.'));
- case 21:return c(4,'Brama stoi otworem. Podaj mi rękę, a przeprowadzę cię na drugą stronę. Albo spróbuj zatrzymać tę górę żelaza.',
- a(f.song?'Zanucę trzy tony':f.brake?'Zaciągnę hamulec':'Stanę na drodze',[0,0,0,0],'','stop'),
- a(f.ride?'Ucieknę z wojskiem':f.guide?'Poprowadzę zmarłych':'Wejdę w ciemność',[0,0,0,0],'','go'));
- }}
-const endings=[
- ['Cicha niedziela','Serce zatrzymuje się przed świtem. Ze składki wieś stawia ci krzyż. Na pogrzebie nawet żniwiarz zdejmuje komin.'],
- ['Na przednówku','Za ostatnie długi komornik zabiera dom i buty. Ruszasz za pracą do miasta. Z pociągu widać jeszcze dym nad wsią.'],
- ['Za miedzą','Na każdej furtce wisi ten sam znak. Nikt już nie otworzy. Opuszczasz Wilcze Doły, zanim sąsiedzi zdążą zapalić pochodnie.'],
- ['Nowy głos','Wreszcie rozumiesz, o czym szumi żyto. Wchodzisz między kłosy. Od dziś na każde pytanie we wsi wiatr odpowiada twoim głosem.'],
- ['Ostatnia warta','Żniwiarz staje o krok od bramy. Z zimnego kotła wychodzi cały pułk. Każdy ma chwilę, żeby pożegnać się z rodziną. Rano na polu zostało tylko żelazo.'],
- ['Żelazny parobek','Maszyna posłusznie zawraca. Na wiosnę sama orze pola. Co wieczór trzeba jej przeczytać listy do żołnierzy, których wciąż nosi w brzuchu.'],
- ['Pod nową wsią','Żniwiarz zapada się razem z kościołem. Z dna krateru widać gwiazdy, nawet w południe. Tam, gdzie stał twój dom, ktoś z dołu zapala lampę.'],
- ['Za rzeką','Ciężarówka rusza. Za plecami cichną dzwony. Po latach trafia do ciebie pocztówka z Wilczych Dołów. Na zdjęciu wszyscy stoją tyłem.'],
- ['Przewodnik','Prowadzisz kolumnę zmarłych przez ciemność. O świcie brama się zamyka. Raz w roku wieś zostawia ci pod kościołem talerz gorącej zupy.'],
- ['Druga strona','Za bramą leżą drugie Wilcze Doły. Matka prosi, żeby wytrzeć buty. Przy stole ktoś łudząco do ciebie podobny powoli odkłada łyżkę.'],
- ['Srebrny świt','W ciemności srebrna kula zaczyna świecić. W jej świetle odnajdujesz drogę do domu, a za tobą idą wszyscy, których zabrała wojna.']
-];
-function finale(s){
- const f=s.flags;
- if(f.go)return f.ride?7:f.guide?8:f.silver?10:9;
- const force=[f.song,f.brake,f.saved,f.chain,f.crowd,f.whistle&&f.hot,s.values[2]>=65].filter(Boolean).length;
- return force>=2?(f.cold?4:5):6;
-}
-function decide(s,i){
- if(s.phase!=='choice')return;
- const event=scene(s), reply=event.choices[i];
- if(reply.flag)s.flags[reply.flag]=true;
- const next=s.values.map((v,j)=>Math.max(0,Math.min(100,v+reply.effects[j])));
- s.log.push({day:s.day,person:event.person,text:event.text,choice:reply.label,result:reply.result,diff:next.map((v,j)=>v-s.values[j])});
- s.values=next;
- const zero=next.indexOf(0);
- if(zero>=0||s.day===21){
-   s.ending=zero>=0?zero:finale(s);s.phase='end';
-   let extra=s.day===21&&s.flags.evac?' Dzieci są bezpieczne za rzeką.':'';
-   if(s.ending===4&&s.history===0)extra+=' Witek zdążył na kolację.';
-   s.log.at(-1).result=endings[s.ending][1]+extra;
- }else s.phase='result';
-}
-function advance(s){if(s.phase==='result'){s.day++;s.phase='choice'}}
+const captions=['Sołtys Józwa','Babka Rozalia','Hanka z kuźni','Proboszcz Leon','Zakapturzony','Mały Franek','Bolek Bimbrownik','Kapitan Wrona','Antoni Lis','Jadwiga Kłos','Stach Biel','Jądro mecha','Rozstaje','Izba tkaczek','Żelazny kroczak','Wilcze Doły'];
+const portraits={priest:8,milk:9,tramp:10};
+const bios={
+ priest:'Dopiero co po święceniach. Zna łacinę, świetnie przemawia i po raz pierwszy w życiu widzi wieś z bliska.',
+ milk:'Od świtu roznosi mleko. Sama dźwiga dwie pełne bańki. Gdy mówi, co myśli, chłopi spuszczają wzrok.',
+ tramp:'Nocuje po stodołach. Wyciąga miedź z wraków, a zęby z padłych bestii. Zarobek przelicza na półkwaterki.'
+};
+const shortBio={
+ priest:'Nowy w parafii. Włada słowem i łaciną.',
+ milk:'Dźwiga dwie bańki naraz. Mówi, co myśli.',
+ tramp:'Żyje ze złomu i trofeów. Pije na kredyt.'
+};
+const chapterNames=['Prolog','I · Ziemia niczyja','II · Cena pamięci','III · Noc tkaczek','IV · Ostatnia miedza'];
+const routeNames={army:'Pobór po śmierci',forge:'Maszyna Hanki',hide:'Pod podłogą',hood:'Bractwo spod miedzy'};
+const chapter=id=>['priest','milk','tramp','vestry','dawn','salvage'].includes(id)?0:
+ ['crossroads','register','wreck','flame','visitor','heart'].includes(id)?1:
+ ['vigil','weft','procession'].includes(id)?3:['boundary','call','cost'].includes(id)?4:2;
+function route(s){return Object.keys(routeNames).find(r=>s.flags[r])}
+const scene=(face,title,text,...choices)=>({face,title,text,choices:choices.filter(Boolean)});
+const out=(text,next,e={})=>({text,next,...e});
+const act=(label,ok,test,fail)=>({label,ok,test,fail});
+const owns=(s,item)=>s.items.includes(item);
+const special=(s,p,m,t)=>({priest:p,milk:m,tramp:t})[s.hero];
+const roleName=s=>special(s,'Wikary','Mleczarka','Włóczęga');
+const scenes={
+...extraRoutes,
+priest:s=>scene(8,'Pierwsza parafia','W Wilczych Dołach wita cię kościelny z taczką. „Proboszcz kazał przywieźć księdza rzeczy. A jak ksiądz lekki, to i księdza”. Na plebanii czeka już pierwszy parafianin. Od siedmiu lat ma grób pod lipą.',
+ act('Przyjmę go na osobności',out('Wchodzi mały Franek w ojcowskiej czapce. Mówi głosem dorosłego. „Proszę mnie wykreślić z poległych. Ja tam wciąż mam wartę”.','vestry',{san:-1,flags:['voice'],relations:{Franek:1}})),
+ act('Wypytam kościelnego',out('Chłop od razu mięknie. Pod czapką nieboszczyka chowa się jego syn. „Odkąd ruszono miedze, mały podaje się za własnego ojca”. Dostajesz nekrolog na dowód.','vestry',{flags:['voice'],add:['Nekrolog']}),[0,10],out('„Zapomnieliście w seminarium nauczyć się słuchać?” Nim zdążysz przeprosić, zza drzwi słyszysz własną spowiedź.','vestry',{san:-2}))),
+vestry:s=>scene(3,'Jedna rubryka za dużo','Proboszcz chowa pod obrusem talię kart. „Witamy na służbie. Siedem rodzin prosi o wypominki. Niech ksiądz spojrzy na podpisy”. Podania złożono dziś. Na każdym widnieje podpis nieboszczyka.',
+ act('Porównam charaktery pisma',out('Wszystkie podpisy wyszły spod jednej ręki. Pod każdym ta sama siódemka z ogonkiem. Przepisujesz nazwiska.','crossroads',{add:['Spis imion'],flags:['names'],relations:{Leon:1}}),[1,12,'Nekrolog'],out('Pod palcem papier robi się miękki. Pęka jak skóra. Proboszcz wyrywa ci księgę i posyła po Franka.','crossroads',{san:-2})),
+ act('Pójdę z chłopcem do matki',out('Odprowadzasz Franka pod dom. „Jak się ojciec znowu odezwie, powiem księdzu”. Z gościńca dobiega rżenie i trzask desek.','crossroads',{relations:{Franek:1,Rozalia:1}}))),
+milk:s=>scene(9,'Ostatnia bańka','O świcie obora pełna jest wymion twardych jak kamienie. Nie idzie udoić kropli. Za to przez dziurkę od klucza leje się śmietana. Pod drzwiami kuca Rozalia z garnkiem. „Co tak patrzysz? Mam dać ziemi wypić?”',
+ act('Wyważę drzwi obory',out('Drzwi schodzą razem z futryną. Z zamka wyciągasz mokry powróz. Jego koniec pełznie po ziemi w stronę pola.','dawn',{add:['Mokry powróz']}),[2,10],out('Futryna zostaje, ty lądujesz w gnojówce. Rozalia przezornie odstawia garnek, nim zacznie się śmiać.','dawn',{hp:-2})),
+ act('Podzielę się z Rozalią',out('„Ktoś o świcie przeciągnął sznur po rosie. Teraz doi całą wieś z jednego końca”. Starucha daje ci swoją kozę na przechowanie.','dawn',{relations:{Rozalia:2},flags:['goat']}))),
+dawn:s=>scene(1,'Pożyczona koza','„Czarownica kozy w oborze nie zniesie” – zarzeka się Rozalia. Koza wchodzi, zjada wniosek o scalenie gruntów, a krowom wraca mleko. Sznur na szyi kozy napręża się sam. Ciągnie ją na rozstaje.',
+ act('Pójdę za kozą',out('Racice znaczą mokrą linię po dawnej miedzy. Koza zatrzymuje się dopiero przed nadjeżdżającą furą.','crossroads',{flags:['map'],add:['Szkic miedzy']}),[4,11,'Mokry powróz'],out('Skubana wpada między nogi. Zdzierasz kolana, uskakując przed rozpędzoną furą.','crossroads',{hp:-2})),
+ act('Najpierw ją wydoję',out('Wlewasz kozie mleko do osobnej flaszki. Rozalia każe ci je trzymać na wypadek burzy. Klnie przy tym na bezchmurne niebo.','crossroads',{add:['Kozie mleko']}))),
+tramp:s=>scene(10,'Śniadanie na krechę','Budzisz się w brzuchu mecha. W kieszeni trzy zęby bagiennego wyjca i kartka od Bolka. „Czwarty był mój. Oddaj, bo zupę przez szmatę cedzę”. Pod plecami czujesz obluzowaną klapę.',
+ act('Dobiorę się do schowka',out('Pod klapą leży chlebak, a w nim wojskowe szczypce i kawał słoniny. Po słoninie najłatwiej poznać, którą wojnę pamięta wrak.','salvage',{add:['Szczypce']}),[3,12,'Klucz francuski'],out('Sprężyna wraca po siedmiu latach na swoje miejsce. Po drodze zabiera kawałek ucha.','salvage',{hp:-2})),
+ act('Zajrzę w paszczę wyjca',out('Z gardła wyciągasz skórzany woreczek z siedmioma blaszkami. Nazwiska z tej wsi. Świeże ślady zębów po wewnętrznej stronie metalu.','salvage',{flags:['names'],add:['Nieśmiertelniki'],san:-1}))),
+salvage:s=>scene(6,'U Bolka','Bolek bierze ząb, przymierza i mlaska. „Pasuje. Za resztę masz do wyboru jajecznicę albo pół butelki”. Za oknem dwie baby ciągną przez wieś wychodek na płozach.',
+ act('Pół butelki i korek na drogę',out('Pierwszy łyk grzeje. Drugi przywraca ci pamięć. Wczoraj za tę samą flaszkę pomogłeś Rozalii oderwać wychodek od fundamentów.','crossroads',{hp:-1,add:['Gorzałka'],flags:['drink'],relations:{Bolek:2}})),
+ act('Jajecznicę na słoninie',out('Jesz prosto z patelni. „A tak po prawdzie, Stachu, to ty na trzeźwo całkiem rozumnie wyglądasz. Jak siedzisz cicho”.','crossroads',{hp:2,flags:['sober'],relations:{Bolek:1}}))),
+crossroads:s=>scene(12,'Wychodek na gościńcu','Na rozstajach furmanka z popem wpada dyszlem w wychodek. Z desek wytacza się nocnik pełen wódki. Rozalia łapie go oburącz. „To na pijaństwo mojego! Jak mój tędy przejedzie, ma mu wódka obrzydnąć. A ten tu skąd?!”',
+ act('Pomogę duchownemu',out('Pop otrzepuje brodę. „Trzy parafie objechałem. W pierwszej całowali krzyż, w drugiej rękę. Tu, widzę, całuje się deskę”. Pokazuje ci znak na belce.','register',{flags:['cross'],relations:{Leon:1}})),
+ act('Obejrzę dno nocnika',out('Na dnie leży mosiężny guzik. Widnieje na nim siódemka i ten sam znak, co na pancerzu wraku za wsią.','register',{add:['Guzik załogi'],flags:['button']}),[4,11],out('Rozalia daje ci garnkiem w czoło. Po drodze do sołtysa dopada cię myśl, że kura idąca obok zna twoje grzechy.','register',{hp:-2,relations:{Rozalia:-1}})),
+ s.flags.drink&&act('Oddam babce własną flaszkę',out('„Stachu, jak to na ciebie podziałało, to ja jutro drugi wystawię”. Za zwrot kosztów dostajesz guzik z munduru jej chłopa.','register',{add:['Guzik załogi'],remove:['Gorzałka'],flags:['button'],relations:{Rozalia:2}}))),
+register:s=>scene(0,'Siedem miedz','Za wychodkiem widać dół po słupku. Józwa rozkłada plan scalenia gruntów. „Mierniczy zrobił z siedmiu pasków jeden. Teraz wreszcie można zaorać pole bez zawracania u szwagra”. Na mapie stare miedze otaczają wieś. Ktoś wyciągnął ostatni słupek.',
+ act('Odszukam ślad po słupku',out('Pod darnią siedzi miedziana skuwka. Nić grubości włosa ciągnie się od niej do wraku. Kreślisz przebieg granicy.','wreck',{flags:['map'],add:['Szkic miedzy']}),[1,s.flags.cross?9:12,'Szkic miedzy'],out('Kopiesz aż do gliny. Gdy prostujesz plecy, za tobą stoi dokładnie siedem twoich cieni.','wreck',{san:-2})),
+ act('Przycisnę sołtysa',out('„Ano sprzedałem słupek. Człek w kapturze dał za dębinę tyle, co za krowę”. Prowadzi cię na pole i prosi, by cena pozostała między wami.','wreck',{relations:{Józwa:1},flags:['price']}))),
+wreck:s=>scene(14,'Pod żebrem olbrzyma','Burza przychodzi od bagien. Grom trafia w kolosa, który od wojny klęczy w życie. Z pancerza bucha błękitny ogień. W środku ktoś po kolei wymawia nazwiska siedmiu poległych. Mały Franek włazi za głosem ojca.',
+ special(s,
+ act('Zawołam go imieniem ojca',out('Chłopiec odwraca się na słowo „Józef”. Przez moment patrzy na ciebie cudzymi oczami. Potem już tylko płacze.','flame',{relations:{Franek:2},flags:['rescued']}),[0,12,'Brewiarz'],out('Pas sutanny zaczepia się o nit. Wyciągasz chłopca, ale rozgrzana blacha zostawia ci na biodrze czarny krzyż.','flame',{hp:-3})),
+ act('Podniosę klapę jedną ręką',out('Klapa puszcza. Drugą ręką wygarniasz Franka za portki. „Jeszcze raz, smarkaczu, a do bierzmowania postoisz na wsi na baczność”.','flame',{relations:{Franek:2},flags:['rescued']}),[2,11],out('Blacha zaciska się na ramieniu. Franek podpiera ją kłonicą. „Teraz jesteśmy kwita, pani Jadziu”.','flame',{hp:-3})),
+ act('Wyjmę sworzeń z przegubu',out('Obrót klucza, kopniak. Kadłub rozkłada się jak książeczka do nabożeństwa. Franek wypada ci pod nogi.','flame',{relations:{Franek:2},flags:['rescued']}),[3,12,'Klucz francuski'],out('Sworzeń strzela ci w żebra. Franek wyskakuje przez luk, zanim wrak osiada na brzuchu.','flame',{hp:-3}))),
+ act('Wezwę ludzi do pomocy',out('Dopiero we czworo wyciągacie Franka. Mały odwraca się do maszyny. „Mama mówiła, że tatko tak ją wołał, jak się żegnali przed bitwą”.','flame',{san:-2,relations:{Józwa:1}}))),
+flame:s=>scene(11,'Ogień piorunowy','Z rozprutej maszyny wypada jądro. Błękitny płomień liże tabliczkę załogi. Gdy znika litera, Franek zapomina nazwiska ojca. Rozalia woła o kozie mleko. „Od pioruna tylko kozie! Krowie to se do kawy nalej!”',
+ (s.hero==='milk'||s.flags.goat)&&act(owns(s,'Kozie mleko')?'Zgaszę ogień kozim mlekiem':'Wydoję kozę prosto na ogień',out('Błękit gaśnie. Zostaje siedem nazwisk i odcisk ósmego, jakby ktoś próbował się wpisać od spodu. Franek przypomina sobie głos ojca.','visitor',{add:['Jądro mecha','Spis imion'],remove:['Kozie mleko'],flags:['names','eighth'],relations:{Rozalia:1}})),
+ act('Wyrwę tabliczkę z ognia',out('Wyrywasz blachę razem z nitami. Pod siódmym nazwiskiem ktoś wydrapuje od spodu kolejne litery.','visitor',{add:['Jądro mecha','Spis imion'],flags:['names','eighth']}),[3,13,'Szczypce'],out('Mosiądz wypala ci na dłoni samotną ósemkę. Kiedy ogień dogasa, po tabliczce zostaje pył. Zabierasz jądro.','visitor',{hp:-3,add:['Jądro mecha']})),
+ act('Powtórzę imiona za głosem',out('Siedem imion i jedno długie westchnienie. Podnosisz zimną kulę. W środku twojej głowy ktoś zaczyna od początku.','visitor',{san:-2,add:['Jądro mecha'],flags:['names']}))),
+visitor:s=>scene(4,'Zapłata z góry',(s.flags.price?'Poznajesz dębowy słupek w ręce przybysza. ':'Przed progiem stoi człowiek w mokrym kapturze. ')+'„Gdy kobiety zasiądą do krosna, ukryj tę miedzianą nić w osnowie. Nikt nie musi wiedzieć. W zamian dam ci '+special(s,'list od Boga z odpowiedzią na twoje wątpliwości','mleko w każdej oborze, nawet zimą','pełną gorzelnię, w której nawet aniołom nie ubywa')+'”.',
+ act('Wezmę nić i zadatek',out('Nić owija się wokół palca. W drugiej dłoni trzymasz ciepły srebrny rubel z rokiem własnej śmierci. Datę zacierasz paznokciem.','heart',{add:['Miedziana nić','Srebrny rubel'],flags:['pact'],san:-1})),
+ act('Niech pokaże twarz',out('Pod kapturem widzisz twarz Franka. Potem drugą, trzecią. Każda porusza ustami odrobinę później. Odkrywasz sposób na rozpoznanie podszywacza.','heart',{flags:['echo']}),[4,12,'Guzik załogi'],out('Twarz rozpada się na tysiące drobnych ust. Jedne zostają na twoim nadgarstku i do rana nucą kołysankę.','heart',{san:-3})),
+ act('Zatrzasnę drzwi',out('Do świtu coś próbuje zapukać od środka. Nad ranem Rozalia przynosi chleb i opowiada, jak jej matka chroniła wieś przed zarazą.','heart',{relations:{Rozalia:1},flags:['warned']}))),
+heart:s=>scene(11,'Komu oddasz jądro?','Wieść o znalezisku dociera i do wojska, i do kuźni. Kapitan płaci srebrem, Hanka obiecuje rozpoznać głosy. Na ścianie domu cień w kapturze cierpliwie wyciąga rękę.',
+ act('Sprzedam je kapitanowi',out('Wrona przelicza monety. Dwie noszą ślady po zębach. „Próba srebra. A że podwójna, to z ostrożności”. Jedziecie na stację.','army1',{remove:['Jądro mecha'],add:['Żołd'],flags:['army'],relations:{Wrona:1}})),
+ act('Zaniosę je do kuźni',out('Hanka przykłada do jądra ucho. „Tatuś”. Siada ciężko na kowadle. Po dłuższej chwili wyciąga z szuflady kłębek drutu.','forge1',{remove:['Jądro mecha'],flags:['forge'],relations:{Hanka:1}})),
+ act('Ukryję je pod podłogą',out('Zasuwasz deskę, przestawiasz łóżko i wchodzisz pod pierzynę. O północy ktoś z dołu poprawia ci poduszkę.','hide1',{flags:['hide']})),
+ act('Pójdę za Zakapturzonym',out('Na grobli twój cień zostaje z tyłu. Czekasz, aż cię dogoni. Nie przychodzi. Zakapturzony odbiera jądro i odsuwa kamień od studni.','hood1',{remove:['Jądro mecha'],flags:['hood']}))),
+hide1:s=>scene(5,'Kto śpi pod łóżkiem?','Franek przysiada pod oknem. „Mówiłem mamie, że tatuś wrócił. Tylko czemu on śpi u was?” Spod podłogi stukają kostki palców. Dwa razy krótko, raz długo. Chłopiec odpowiada tak samo.',
+ act('Nauczę się ich sygnału',out('„Dwa, jeden. To znaczy, że w izbie jest obcy”. Zapisujesz rytm. Franek odsuwa się od okna, pokazując palcem na ciebie.','hide2',{flags:['signal'],san:-1}),[4,11,'Guzik załogi'],out('Zanim odróżnisz rytm, pięść przebija deskę. Po twoim nadgarstku sunie język twardy jak pilnik.','hide2',{hp:-3})),
+ act('Zaproszę Franka do środka',out('Chłopiec siada na podłodze i przez szparę opowiada ojcu o szkole. Odpowiedź przychodzi dopiero przy dzieleniu pisemnym. Błędna.','hide2',{relations:{Franek:2},san:-1}))),
+hide2:s=>scene(11,'Dwie strony deski','Rano z sęka sterczy kłos białego żyta. Za każdym razem, gdy szarpiesz za źdźbło, pod ziemią coś pociąga za sznurowadło. Na progu Rozalia stawia miskę z woskiem.',
+ act('Niech babka odleje przestrach',out('Pochylasz głowę nad miską. Rozalia leje wosk przez ucho klucza. „Pierwszy raz mi z człowieka wyszedł gwint”.','wax',{san:-1,add:['Woskowy gwint'],relations:{Rozalia:1}})),
+ act('Podważę podłogę',out('Pod deskami znajomy próg. Niżej leży twoja izba, odwrócona jak odbicie w wodzie. Wiążesz powróz na belce i schodzisz.','mirror',{add:['Lina']}),[2,11,'Mokry powróz'],out('Deska pęka pod kolanem. Spadasz pod własny sufit, a z góry słychać chichot kogoś, komu się właśnie udał kawał.','mirror',{hp:-3}))),
+wax:s=>scene(1,'Forma na strach','Odlew pasuje do mosiężnego otworu w jądrze. Z drugiej strony wosku widać drobne ząbki. Każdy obrót ściera jeden z nich. Franek przestaje pamiętać ojca, za to z piwnicy słychać o jeden głos mniej.',
+ act('Przekręcę tylko o jeden ząbek',out('Odzywa się osiem głosów. Siódmy błaga, żeby zostawić go w spokoju. Ósmy powtarza wszystko z opóźnieniem.','hide4',{flags:['echo','signal']}),[3,12,'Szczypce'],out('Wosk kruszy się w palcach. Przez godzinę pamiętasz wyłącznie chwilę własnych narodzin.','hide4',{san:-3,remove:['Woskowy gwint']})),
+ s.hero==='priest'&&act('Odczytam imiona z wypominków',out('Odpowiadają po kolei. Ósmy powtarza słowa siódmego jak ministrant, co na mszy podpowiedzi czeka.','hide4',{flags:['echo','signal'],san:-1})),
+ act('Przetopię wosk na świeczkę',out('Przy płomieniu Franek odzyskuje wspomnienie ojca. Światło rzuca na ścianę jego postać. Cień ma usta po obu stronach głowy.','hide4',{remove:['Woskowy gwint'],add:['Gromnica'],relations:{Franek:1},san:-1}))),
+mirror:s=>scene(15,'Dom spod domu','Przy stole siedzi twoja matka. W lewej ręce trzyma nóż, prawą kroi nim chleb. „Nie siadaj na końcu. Tam zawsze siedzi ten ósmy”. Na wolnym miejscu leży twoja czapka.',
+ act('Wypytam ją o ósmego',out('„Nic sam nie umie powiedzieć. Musi po kimś”. Matka stuka w blat, dwa razy krótko, raz długo. Odsuwa ci krzesło, pokazując wyjście.','hide4',{flags:['echo','signal']}),[0,12,'Brewiarz'],out('Patrzy ci prosto w oczy. „W dzieciństwie też tyle pytań. Pewnie dlatego cię nam oddali”. Uciekasz przez piec.','hide4',{san:-3})),
+ s.hero==='milk'&&act('Postawię na stole bańkę',out('Mleko natychmiast się warzy. Na powierzchnię wypływają litery. „Obcy przy stole”. Matka gasi lampę. Znasz drogę do wyjścia.','hide4',{flags:['echo'],remove:['Kanka mleka']})),
+ act('Zabiorę z jego talerza sól',out('Gruboziarnista, ciepła. Za każdy kryształek na języku przybywa ci jedna rana na stopie. Wychodzisz po własnych śladach.','hide4',{hp:owns(s,'Lina')?-1:-3,add:['Czarna sól']}))),
+hide4:s=>scene(5,'Pukanie od spodu','We wszystkich chałupach zaczyna stukać. Ludzie biorą siekiery. Franek łapie cię za rękaw. „Trzeba im dać znać, że tu obcy, nim otworzą”.',
+ act('Wystukam ostrzeżenie',out('Jeden dom odpowiada, potem następny. Przez wieś niesie się głuchy werbel. Nikt nie podnosi wieka piwnicy.','hide5',{flags:['tapped']}),[4,s.flags.signal?8:14,'Gromnica'],out('W sieni odzywa się twój głos. „To ja, otwórzcie”. Za płotem szczęka skobel.','hide5',{san:-2})),
+ act('Obejdę domy z Frankiem',out('Obiegacie wieś. Przy ostatnim domu brakuje wam tchu. Frankowi udaje się zagwizdać i z sadu wychodzą parobcy z widłami.','hide5',{hp:s.relations.Franek>1?-1:-3,flags:['watch']}))),
+hide5:s=>scene(11,'Lokator','Z jądra wysuwa się dłoń z twoją linią życia. Od dołu bije wilgoć. Franek wskazuje piec. „Mam trzymać drzwiczki?”',
+ act('Zamknę jądro w piecu',out('Odprowadzasz ogień do komina. Na sadzy został ślad przerwanego koła. Pod deskami wreszcie cicho.','vigil',{flags:['seal'],remove:['Jądro mecha']}),[2,12,'Czarna sól'],out('Zamiast dymu z komina uchodzi twój sobowtór. W ręku ma klucz od pierwszej chałupy.','vigil',{hp:-2,flags:['breach'],remove:['Jądro mecha']})),
+ act('Oddam jądro ludziom',s.flags.tapped||s.flags.watch?out('Sąsiedzi wynoszą je w beczce po śledziach. Do wart zgłasza się cała ulica. W domu jeszcze przez miesiąc będzie czuć rybą.','vigil',{flags:['allies'],remove:['Jądro mecha']}):out('Ktoś otwiera furtkę. Zanim zapalisz lampę, człowiek z twoją twarzą znika w tłumie z kulą pod pachą.','vigil',{flags:['breach'],san:-2,remove:['Jądro mecha']}))),
 
+hood1:s=>scene(4,'Bractwo spod miedzy','Schodzisz po żelaznych klamrach. Na dnie studni siedzi siedem osób z zaszytymi ustami. Między nimi puste krzesło. Zakapturzony kładzie jądro na stole. „Myśmy się tu wszyscy złożyli na jeden głos”.',
+ act('Policzę cienie przy stole',out('Siedem cieni kołysze się w rytm oddechu. Ósmy siedzi ci na karku. Jego palce kończą się cieniutkimi nitkami.','hood2',{flags:['echo']}),[4,12,'Guzik załogi'],out('Jeden cień się odwraca. Na podniebieniu czujesz szorstki szew.','hood2',{san:-3})),
+ act('Usiądę na wolnym krześle',out('Dostajesz miskę zimnej polewki. Własną łyżkę wyjmujesz z pleców siedzącego obok gospodarza. On uprzejmie się pochyla.','hood2',{hp:-1,flags:['seated'],add:['Kościana łyżka']}))),
+hood2:s=>scene(4,'O co ci chodzi po śmierci?','Spod kaptura spogląda na ciebie młoda twarz. „Jestem Józek. Franek to mój syn. Wydostań nas z maszyny. Ten ósmy umie gadać tylko tym, co od nas usłyszy”. W studni dzwoni polowy telefon.',
+ act('Podniosę słuchawkę',out('„Tu posterunek w Łomży. W sprawie wypadku siedmiu ludzi”. Data na kalendarzu cofa się do sierpnia 1920 roku.','wire',{san:-1})),
+ act('Rozpruję Józkowi szew',out('Otwiera usta. W środku terkocze maszynka do szycia. Wyciągasz bębenek, zanim połknie ci rękaw.','spool',{add:['Czółenko']}),[3,12,'Kościana łyżka'],out('Nić owija ci się wokół nadgarstka i szarpie aż do kości. Przecinasz ją zębami.','spool',{hp:-3}))),
+wire:s=>scene(14,'Ostatni meldunek','W słuchawce stuka maszyna do pisania. „Załoga zamknęła wyrwę. Siedem przewodów do siedmiu miedz. Proszę powiedzieć, kogo słyszycie na ósmym?” Słuchasz. Po drugiej stronie to ty zadajesz pytanie.',
+ act('Podyktuję imiona poległych',out('Każdy z siedmiu melduje się osobno. Na ósmym przewodzie coś kaszle i próbuje zacząć zdanie. Nie umie.','hood4',{flags:['freed']}),[1,s.flags.names?9:13,'Spis imion'],out('Po siódmym nazwisku wymawiasz własne. Dyżurny skrupulatnie je zapisuje.','hood4',{san:-3})),
+ s.hero==='tramp'&&act('Zastawię sidła na wyjca',out('Układasz na słuchawce pętlę ze struny. Gdy coś próbuje polizać twoje ucho, szarpiesz. Józek wreszcie łapie oddech.','hood4',{hp:-1,flags:['freed']})),
+ act('Zostawię otwartą linię',out('Przez siedem lat milczenia do słuchawki nasypało się zboża. Zgarniasz garść na dowód, że byli tu przed tobą ludzie.','hood4',{add:['Czarne żyto'],san:-1}))),
+spool:s=>scene(13,'Głos na szpuli','Nić biegnie pod językami wszystkich siedmiu. Dalszy koniec ginie w gardle kamiennej figury. Za każdym szarpnięciem we wsi rodzi się nowe wspomnienie. Nagle masz pewność, że od zawsze było tu morze.',
+ act('Wyrwę język figurze',out('Kamień wypluwa mokrą nić. Siedmiu mężczyzn po raz pierwszy od wojny samodzielnie nabiera powietrza.','hood4',{flags:['freed']}),[2,12,'Czółenko'],out('Kamienne zęby zamykają się na twoim przedramieniu. Do krwi dobiera się sól.','hood4',{hp:-3})),
+ act('Odwinę kawałek dla siebie',out('Na miedzianym splocie widać twój dom z lotu ptaka. Z pozostałych nitek coś bardzo cierpliwie odtwarza resztę powiatu.','hood4',{add:['Wzór splotu'],san:-2}))),
+hood4:s=>scene(4,'Prośba ojca',(s.flags.freed?'Józek odzywa się własnym głosem. ':'Z jądra dobiega szept Józka. ')+'„Niech Franek powie, co zakopaliśmy pod gruszą. Jak wrócę i sam mu odpowiem, będzie wiedział, że to ja”. Nad studnią skrzypi wiadro. Chłopiec zagląda w dół.',
+ act('Poproszę o odpowiedź szeptem',out('„Dwa guziki i ząb od grabi”. Józek kiwa głową, zanim chłopiec kończy mówić. Zakapturzony odpowiada chwilę później.','hood5',{flags:['secret'],relations:{Franek:1}}),[0,s.relations.Franek>0?9:13],out('Franek wykrzykuje odpowiedź do studni. Z każdego kamienia słychać ją jeszcze przez dobrą minutę.','hood5',{san:-2})),
+ act('Powiem, żeby biegł po matkę',out('„Chłopak rośnie jak na drożdżach” – wzdycha Józek. Nad cembrowiną po chwili stają kobiety z kijami do prania.','hood5',{flags:['women'],hp:-1}))),
+hood5:s=>scene(4,'Ósmy pasażer','Wiadro rusza w górę. Siedmiu mężczyzn przytrzymuje linę. Ósmy podaje ci rękę. „Znasz już przecież cenę. Jeden głos za siedem. Kto się będzie targował przy dziecku?”',
+ act('Odczepię ósmego od liny',out('Przecinasz jeden włosek. Pęka jak struna, a dno studni na moment staje się nocnym niebem. Wiesz już, gdzie ciąć.','vigil',{flags:['seal']}),[3,s.flags.secret||s.flags.freed?9:14,'Wzór splotu'],out('Wyciągasz na powierzchnię osiem osób. Ostatnia pomaga ci otrzepać ubranie.','vigil',{hp:-2,flags:['breach']})),
+ act('Zdam się na tych u góry',s.flags.women||s.flags.freed?out('Sześć kijów i jedna miotła wystarczają, żeby zepchnąć ósmego z powrotem. Przy studni zostaje straż.','vigil',{flags:['allies']}):out('Dwie jednakowe postaci wspinają się po linie. Jedna uspokaja Franka, druga idzie prosto do jego domu.','vigil',{san:-2,flags:['breach']}))),
+vigil:s=>scene(1,'Jedna noc do świtu',(s.flags.breach?'W pierwszej chałupie ktoś gada już głosem zmarłego. ':s.flags.seal?'Wiesz już, jak przerwać głos przy miedzy. ':'Przy starej granicy stoją warty. ')+'Rozalia rozstawia kądziel. „Do świtu utkamy ręcznik, obejdziemy z nim wieś i zakopiemy przy krzyżu. Jak na zarazę. Tylko ta zaraza umie prosić po imieniu”.',
+ act('Posilę się przed obchodem',out(s.relations.Rozalia>0?'Na dnie miski leży najlepszy kawałek boczku. „Cicho, nie mów Józwie”. Zawiązuje ci na przegubie czerwoną nitkę.':'Na stole kartofle, twaróg i szczypta soli. Przez godzinę świat jest prosty i mieści się na jednym talerzu.','weft',{hp:s.relations.Rozalia>0?4:2,flags:['rest']})),
+ act('Pójdę na chwilę do kaplicy',out('Ostatnia świeczka pachnie miodem. Siedzisz w ciszy, licząc kołatki w drewnie. Ani jeden nie wystukuje twojego imienia.','weft',{san:s.relations.Leon>0||s.hero==='priest'?4:2})),
+ (owns(s,'Żołd')||owns(s,'Srebrny rubel'))&&act('Kupię dla wszystkich wieczerzę',out('Przy stole rozwiązały się języki. Ktoś przynosi starą mapę, Józwa dokłada słoniny. Nawet koza dostaje obierki.','weft',{hp:2,san:2,flags:['map'],remove:[owns(s,'Żołd')?'Żołd':'Srebrny rubel'],relations:{Józwa:1,Rozalia:1}}))),
+weft:s=>scene(13,'Miedziana nić',s.flags.pact?'Pod paznokciami mrowi miedź. To już. Jednym ruchem możesz wsunąć nić między pasma lnu. Przypominasz sobie, co obiecał przybysz. Zza pieca dobiega jego szept. „Nikt nie patrzy”.':'Pod stołkiem Franka leży miedziana szpulka. „Pan w kapturze da mi tatę, jak to wszyję”. Rozalia liczy osnowę. Między siedmioma białymi pasmami zostawia miejsce na czerwone.',
+ act(s.flags.pact?'Dotrzymam umowy':'Pozwolę Frankowi wpleść miedź',out('Miedź wchodzi w płótno jak robak w jabłko. Na rozstajach rozbłyskuje osiem świateł. Siódme mruga w rytm serca. Ósme wyznacza mu tempo.','procession',{flags:['thread'],remove:['Miedziana nić'],san:-2})),
+ act('Pokażę drut Rozalii',out('„Toż to postronek. Zarzucisz go wkoło wsi, a kto z drugiego końca pociągnie?” Starucha nawija drut na pogrzebacz i wsadza w piec.','procession',{flags:['clean'],relations:{Rozalia:1},remove:['Miedziana nić'],hp:s.flags.pact?-3:0})),
+ act('Wplotę miedź z przerwą',out('Dwie końcówki niemal się stykają. Wystarczy je ścisnąć, żeby otworzyć drogę, albo rozsunąć, żeby ją zamknąć.','procession',{flags:['switch'],remove:['Miedziana nić']}),[3,s.flags.seal?9:13,'Szczypce'],out('Czółenko przeskakuje. Miedź zaciska się na palcu i znika w splocie. Obwód zamknięty.','procession',{flags:['thread'],hp:-2,remove:['Miedziana nić']}))),
+procession:s=>scene(12,'Obchód', (s.flags.allies?(s.flags.widows?'Wdowy ze stacji':s.flags.railCrew?'Kolejarze':'Ludzie z warty')+' niosą pochodnie. ':'Przy krzyżu czeka sołtys. ')+'Według planu gminy trzy chałupy za rowem są poza wsią. Według tych, co tam śpią, gmina może sobie planem podetrzeć tyłek. Zostaje kwadrans do świtu.',
+ act('Pójdziemy dawną granicą',out('Z płótna osypuje się szron. Mijacie ostatnią chałupę, a z okna podają wam zapaloną lampę. Cała wieś w środku.','boundary',{flags:['whole'],relations:{Józwa:1}}),[4,s.flags.map||s.flags.allies?8:13,'Szkic miedzy'],out('Za olchami ścieżka skręca w bagno. Rozalia wyciąga cię za kark. Trzy domy znikają we mgle.','boundary',{hp:-3,flags:['lost']})),
+ act('Trzymamy się planu gminy',out('Idziecie po suchym. Ktoś za rowem łomocze w szybę. „Nie patrz” – mówi Józwa i sam ani razu nie odwraca oczu.','boundary',{san:-2,relations:{Józwa:-1},flags:['lost']})),
+ (s.flags.allies||s.relations.Józwa>0||s.relations.Franek>1)&&act('Poślę po rodziny wóz',out('Woźnica wraca z trzema pierzynami, dziewięciorgiem ludzi i prosięciem. „To też rodzina?” – pyta Józwa. „Więcej z niego niż ze szwagra”.','boundary',{hp:-1,flags:['whole','cart']}))),
+boundary:s=>scene(15,'Przy ósmym słupku',(s.flags.thread?'Na końcu miedzianej nici coś ciągnie wieś w dół. ':s.flags.switch?'Dwa końce drutu strzelają iskrami. ':'Lniany ręcznik sztywnieje jak deska. ')+(s.flags.breach?'Spomiędzy ludzi wychodzi drugi Franek. ':'Przy krzyżu wyrasta cień wysoki jak dzwonnica. ')+'Siedmiu poległych prosi o powrót. Ósmy głos prosi o twoje miejsce.',
+ act(special(s,'Odprawię egzekwie','Odsunę głaz graniczny','Odłączę przewód spod krzyża'),out(special(s,'Wywołujesz każdego po imieniu. Siedmiu mówi „jestem”. Za ósmym razem zalega cisza.','W starym gnieździe pod głazem znajdujesz siedem białych korzeni. Ósmy owija ci się wokół nadgarstka.','Siedem żył miedzianych, ósma z ludzkiego włosa. Paznokciem oddzielasz ją od reszty.'),'call',{flags:['parted']}),[special(s,0,2,3),s.flags.seal?10:s.flags.breach?15:13,special(s,'Brewiarz','Mokry powróz','Klucz francuski')],out('Ziemia drży. Zaczynasz krzyczeć. Odpowiada ci własny krzyk, coraz głośniejszy, aż z uszu spływa krew.','call',{hp:-3,san:-2})),
+ act('Pozwolę mu dokończyć zdanie',out('„Mnie też kiedyś zostawiono po złej stronie”. Przez chwilę widzisz gasnące gwiazdy nad obcym, płaskim morzem. Rozumiesz, za czym tęskni.','call',{san:-3,flags:['mercy']})),
+ (s.flags.echo||s.flags.eighth||s.flags.switch)&&act('Zmuszę ósmego do powtórki',out('„Powtórz za mną. Zostanę tutaj”. Własnym głosem wiąże się z kamieniem. Siedem cieni odrywa się od ósmego.','call',{flags:['parted'],san:-1}))),
+call:s=>scene(4,'Kto wróci do domu?',(s.flags.parted?'Siedem głosów wreszcie mówi osobno. Józek pyta o syna. ':'Głos ojca Franka błaga o jeszcze jedną chwilę. ')+(s.flags.thread?'Nić napina się tak mocno, że przecina len. ':'Pierwszy kur już nabiera powietrza. ')+'Jeszcze można zakopać płótno, otworzyć drogę albo stanąć na niej osobiście.',
+ act('Zakopię ręcznik pod krzyżem',s.flags.thread&&!s.flags.parted?out('Pod ostatnią grudą ziemi miedź łączy się z korzeniem. Najpierw zaczynają mówić studnie. Potem otwierają się usta wszystkich śpiących.','end:hive',{san:-2}):out('Płótno ściąga się wokół słupka. Pod podeszwami czujesz siedem cichych uderzeń. Potem ktoś głośno wypuszcza powietrze.','end:'+(s.flags.lost?'three':s.flags.breach&&!s.flags.parted?'double':route(s)),{hp:-1})),
+ act('Przepuszczę poległych',s.flags.parted?out('Siedem postaci mija krzyż. Ostatni człowiek zdejmuje z głowy czapkę i rozgląda się za synem.','end:home',{san:-1}):out('Pierwszy przechodzi Józek, zaraz za nim następny Józek. Zanim krzykniesz, każdy dom ma już własnego.','end:double',{san:-2})),
+ act(s.flags.thread&&s.flags.pact?'Zażądam obiecanej zapłaty':'Zaproponuję wymianę',out('Kaptur opada. Pod nim nie ma twarzy. Widzisz własną kuchnię, misę z wodą i miejsce, gdzie kiedyś wisiało lustro.','cost',{san:-1}))),
+cost:s=>scene(portraits[s.hero],'Cena jednego życia',s.flags.pact&&s.flags.thread?'„Pacta sunt servanda”. Zakapturzony zdejmuje z pleców worek. W środku czeka dokładnie to, co obiecał. Kiedy go odbierzesz, on będzie mógł zamieszkać we wsi.':'„Ktoś musi tu zostać i pilnować przejścia. Żywy człowiek, własnowolnie. Albo z każdym nowiem jedno nazwisko wyjdzie z księgi i pójdzie po wsi”. Podaje ci płaszcz.',
+ act('Przyjmę jego warunki',out('Podajesz mu rękę. Skóra na niej jest gładka, jakby ani razu w życiu niczego nie dotknął.','end:'+(s.flags.pact&&s.flags.thread?s.hero:'guard'))),
+ act('Przechytrzę go przy przysiędze',out('Obiecujesz mu „miejsce w każdej chacie”. Po chwili w całej wsi z pieców znika sadza. Dobry będzie z niego opał.','end:cinder'),[1,s.flags.mercy?10:14,'Wzór splotu'],out('W połowie słowa zapominasz, jak się kończy twoje nazwisko. Ktoś chętnie dopowiada je za ciebie.','end:double',{san:-3})))
+};
+const endings={
+ hp:['Ostatnia posługa','W nogach robi się miękko. Ktoś podkłada ci pod głowę złożoną kapotę. Na stypie Józwa zarządza minutę ciszy. Tym razem nawet Bolek wytrzymuje do końca.'],
+ san:['Po drugiej stronie głosu','Wszystko staje się jasne. Wiesz, dlaczego ziemia oddycha i co śpiewają gwoździe w dachu. Kiedy przychodzą po ciebie ludzie, ich mowy już nie rozumiesz.'],
+ army:['Zwolnieni ze służby','W Łomży ginie teczka z numerem kompanii. Siedem wdów dostaje rentę. Co roku na Zaduszki przez stację przetacza się pusty wagon. Nikt nie odważył się go zatrzymać.'],
+ forge:['Ciepłe żelazo','Hanka rozpala kuźnię. Z pierwszej partii metalu wykuwa siedem tabliczek. Ósmą, bez napisu, trzyma pod kowadłem. Od tamtej jesieni w mleku odbijają się tylko żywi.'],
+ hide:['Własne cztery ściany','Podłoga nareszcie milczy. Wiosną przy wymianie desek znajdujesz pod progiem małe buty. Ktoś starannie wyczyścił je od spodu.'],
+ hood:['Siódma klamra','O świcie studnia jest sucha. Józwa każe ją zasypać. Na siódmej klamrze znajdujecie siedem ślubnych obrączek. Każda trafia pod właściwy adres.'],
+ hive:['Wieś jednogłośna','Od dziś wszyscy budzą się równocześnie i jedzą zupę w tym samym tempie. Na pierwszym zebraniu gromadzkim uchwała przechodzi jednomyślnie. Sołtys płacze.'],
+ three:['Trzy puste miejsca','Rano wieś liczy o trzy chałupy mniej. Za rowem ciągnie się świeżo zaorane pole. Co niedziela ktoś wystawia na miedzę trzy miski rosołu.'],
+ double:['Dom dla dwojga','W każdej chacie ktoś siedzi już na czyimś miejscu. Twój sobowtór wita cię serdecznie. Na stole stoją dwie miski zupy i leży jedna łyżka.'],
+ home:['Na jedno śniadanie','O świcie Franek biegnie przez pole prosto w ramiona ojca. Siedmiu żołnierzy zostaje do śniadania. Potem odchodzą pieszo, a na śniegu zostają ślady siedmiu par bosych stóp.'],
+ priest:['Odpowiedź z góry','Co rano przychodzi list z odpowiedzią na każde twoje pytanie. Ostatni zaczyna się od słów „Drogi Antoni, dziś ja mam do ciebie prośbę”.'],
+ milk:['Obfitość','We wsi nie brakuje już mleka. Nawet w opuszczonych oborach słychać brzęk pełnych baniek. Wiosną córka sołtysa pyta, czemu śmietana mruga.'],
+ tramp:['Gorzelnia Stacha','Masz własną gorzelnię. Zacier sam się miesza, a butelki wracają pełne. Jedynie na dnie każdego kieliszka widać twarz człowieka, który w tej chwili traci pamięć.'],
+ guard:['Nowy strażnik','Narzucasz kaptur. Po drugiej stronie miedzy mija pierwsza zima, potem pięćdziesiąt następnych. Którejś jesieni na polu pojawia się mierniczy.'],
+ cinder:['Opalanie całoroczne','Zima sroga, a we wszystkich chałupach ciepło. Tylko kiedy ktoś otwiera piec, z popielnika dobiega cichy głos. „To nie tak żeśmy się umawiali”.']
+};
+function epilogue(s){
+ const f=s.flags;
+ if(['hp','san'].includes(s.ending))return '';
+ let lines=[];
+ if(f.lost&&s.ending!=='three')lines.push('Za rowem do dziś szukają trzech domów.');
+ if(f.cart)lines.push('Rodziny zza rowu zimują u sołtysa. Prosię też.');
+ if(f.farewell)lines.push('Hanka zapisuje ojcowski przepis na nalewkę w książce rachunkowej.');
+ if(f.widows)lines.push('Czapka kapitana przechodzi co rok na własność najmłodszej wdowy.');
+ if(f.rescued&&s.ending!=='home'&&s.ending!=='guard')lines.push('Franek po latach opowie dzieciom, kto wyciągnął go z wraku.');
+ return lines.slice(0,2).join(' ');
+}

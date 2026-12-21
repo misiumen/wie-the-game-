@@ -1,97 +1,136 @@
 "use strict";
 const $=id=>document.getElementById(id);
-const symbols=['heart','money','people','eye'];
-const colors=['#ed7969','#f3c364','#95c6a3','#b7a3e6'];
-const details=['Skończą się siły, a z nimi twoje życie.','Bez grosza stracisz dom i ruszysz w świat.','Kiedy stracisz zaufanie wsi, sąsiedzi cię przepędzą.','Jeśli stracisz rozum, usłyszysz głos pól.'];
+const modal=$('modal'),panel=$('heroes'),key='wilcze.doly.rpg.2';
+const pic=id=>'assets/'+id+'.webp?v=2';
+const pick=a=>a[Math.floor(Math.random()*a.length)];
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
-const pic=id=>'assets/'+id+'.webp';
-const key='wilcze.doly.game.v1';
-let s,seen=[],writable=true;
+const dice='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1 29 9v14l-13 8L3 23V9ZM3 9l13-1 13 1-4 12-9 10-9-10ZM7 21l9-13 9 13Zm9-20v7M3 23l4-2m22 2-4-2"/></svg>';
+const signed=n=>n>0?'+'+n:String(n);
+const labels=['CHA','INT','SIŁ','ZRĘ','PER'];
+const escapeHTML=val=>String(val).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+let s=null,seen=[],writable=true,selected=0,lastAction=-1000,timer;
+const hero=()=>RPG.heroes.find(h=>h.id===s?.hero);
 try{
- s=JSON.parse(localStorage.getItem(key));seen=JSON.parse(localStorage.getItem(key+'.seen'))||[];
- if(!s?.values||s.day<1||s.day>21||!Array.isArray(s.log)||!scene(s))s=null;
+ s=JSON.parse(localStorage.getItem(key));
+ if(!hero()||!Object.hasOwn(scenes,s.node)||!Array.isArray(s.log)||!Array.isArray(s.items)||!['choice','result','end'].includes(s.phase))s=null;
+ seen=JSON.parse(localStorage.getItem(key+'.ends'))||[];
+ if(!Array.isArray(seen))seen=[];
 }catch{s=null}
-if(!s)s=start();
 function save(){
- if(s.phase==='end'&&!seen.includes(s.ending))seen.push(s.ending);
- try{localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'.seen',JSON.stringify(seen))}
- catch{writable=false}
+ if(s?.phase==='end'&&!seen.includes(s.ending))seen.push(s.ending);
+ try{
+  if(s)localStorage.setItem(key,JSON.stringify(s));else localStorage.removeItem(key);
+  localStorage.setItem(key+'.ends',JSON.stringify(seen));
+ }catch{writable=false}
 }
-const modal=$('modal');
-const trade=()=>jobs[s.job][Number(s.face>=10)];
-const age=()=>s.age+([2,3,4].includes(s.age%10)?' lata':' lat');
-const date=d=> d<20?(12+d)+' października 1927':(d-19)+' listopada 1927';
-const button=(txt,act,symbol)=>'<button class="action" data-act="'+act+'"><i></i>'+(symbol?icon(symbol):'')+'<span>'+txt+'</span><i></i></button>';
-function effects(arr){
- return '<div class="diff">'+arr.map((v,i)=>!v?'':'<span class="'+(v<0?'bad':'')+'" style="--tint:'+colors[i]+'" title="'+stats[i]+'" aria-label="'+stats[i]+' '+v+'">'+icon(symbols[i])+(v>0?'+':'')+v+'</span>').join('')+'</div>';
+function statrow(h){
+ return '<span class="statrow">'+h.stats.map((v,i)=>'<span title="'+RPG.stats[i]+' ('+signed(RPG.mod(v))+')" class="'+(v===Math.max(...h.stats)?'best':'')+'">'+labels[i]+'<strong>'+v+'</strong></span>').join('')+'</span>';
+}
+function health(hp,san){
+ return '<span class="life"><span style="--tint:var(--hp)" title="Punkty życia">'+icon('heart')+hp+'</span><span style="--tint:var(--san)" title="Poczytalność">'+icon('eye')+san+'</span></span>';
+}
+const action=(text,target)=>'<button class="action solo" data-act="'+target+'"><i></i>'+text+'<i></i></button>';
+panel.innerHTML=RPG.heroes.map((h,i)=>'<button class="hero" aria-pressed="false" data-hero="'+i+'"><span class="seal"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></span><span class="paint"><img src="'+pic(portraits[h.id])+'" alt="" draggable="false"></span><span class="about"><span class="role"><i></i>'+h.role+'<i></i></span><strong class="heroName">'+h.name+'</strong><span class="flavor">'+shortBio[h.id]+'</span>'+statrow(h)+health(h.maxHp,h.maxSan)+'</span></button>').join('');
+const narrow=matchMedia('(max-width:860px)');
+function select(index,scroll=true){
+ selected=(index+3)%3;
+ [...panel.children].forEach((el,i)=>el.setAttribute('aria-pressed',String(i===selected)));
+ $('dots').innerHTML=RPG.heroes.map((h,i)=>'<span class="'+(i===selected?'lit':'')+'"></span>').join('');
+ $('start').ariaLabel='Rozpocznij grę – '+RPG.heroes[selected].name;
+ if(narrow.matches&&scroll){
+  const el=panel.children[selected];
+  panel.scrollTo({left:el.offsetLeft-panel.offsetLeft+(el.offsetWidth-panel.clientWidth)/2,behavior:'instant'});
+ }
+}
+panel.addEventListener('scroll',()=>{
+ if(!narrow.matches||s)return;
+ clearTimeout(timer);
+ timer=setTimeout(()=>{
+  const mid=panel.getBoundingClientRect().left+panel.clientWidth/2;
+  const ds=[...panel.children].map(c=>Math.abs(c.getBoundingClientRect().left+c.offsetWidth/2-mid));
+  select(ds.indexOf(Math.min(...ds)),false);
+ },35);
+});
+window.addEventListener('resize',()=>{if(!s)select(selected)});
+panel.onclick=e=>{const el=e.target.closest('.hero');if(el)select(Number(el.dataset.hero))};
+$('prev').onclick=()=>select(selected-1);$('after').onclick=()=>select(selected+1);
+$('start').onclick=()=>{if(!s){s=RPG.start(RPG.heroes[selected].id);lastAction=performance.now();save();draw();chime(220)}};
+function meter(title,v,max,sym,tint){
+ return '<div class="readout '+(v<=3?'low':'')+'" style="--tint:var(--'+tint+');--value:'+100*v/max+'%">'+icon(sym)+'<span><small>'+title+'</small>'+v+'/'+max+'<i><b></b></i></span></div>';
+}
+const sceneName=(node)=>chapter(node)===2?'II · '+routeNames[route(s)]:chapterNames[chapter(node)];
+function options(event){
+ return event.choices.map((c,i)=>{
+  const t=c.test,bonus=t&&owns(s,t[2]),chance=t?RPG.chance(s,t):0;
+  let info=t?'<span class="choiceInfo" title="'+RPG.stats[t[0]]+' · próg '+t[1]+(bonus?' · '+t[2]+' +3':'')+'">'+dice+'<span>'+labels[t[0]]+' '+chance+'%</span></span>':'';
+  return '<button class="action" data-act="'+i+'"><i></i><span class="num">'+(i+1)+'</span><span>'+c.label+'</span>'+info+'<i></i></button>';
+ }).join('');
+}
+function rollInfo(c){
+ if(!c)return '';
+ return '<div class="odds">'+dice+'<strong class="'+(c.success?'good':'bad')+'">'+(c.success?'Sukces':'Porażka')+'</strong><small>'+RPG.stats[c.stat]+' · '+c.roll+(c.mod<0?' − ':' + ')+Math.abs(c.mod)+' = '+(c.mod+c.roll)+' · próg '+c.dc+(c.roll===1||c.roll===20?' · rzut naturalny':'')+'</small></div>';
+}
+function changes(l){
+ let rows=[];
+ function delta(name,value){if(value)rows.push('<span class="'+(value>0?'good':'bad')+'">'+escapeHTML(name)+' '+signed(Number(value))+'</span>')}
+ delta('Życie',l.hp);delta('Poczytalność',l.san);
+ l.added.forEach(x=>rows.push('<span class="good">+ '+escapeHTML(x)+'</span>'));
+ l.removed.forEach(x=>rows.push('<span class="bad">− '+escapeHTML(x)+'</span>'));
+ Object.entries(l.relations).forEach(([name,n])=>delta(name,n));
+ return rows.length?'<div class="results">'+rows.join('')+'</div>':'';
 }
 function draw(){
- const event=scene(s),last=s.log.at(-1),ask=s.phase==='choice',end=s.phase==='end';
- $('profile').innerHTML='<img alt="" src="'+pic(s.face)+'"><div><strong>'+s.name+'</strong><small>'+trade()+' · '+age()+'</small></div>';
- $('meters').innerHTML=stats.map((name,i)=>'<span class="meter '+(s.values[i]<=20?'low':'')+'" style="--tint:'+colors[i]+'" title="'+name+' · '+s.values[i]+'/100">'+icon(symbols[i])+'<b>'+s.values[i]+'</b><span class="track"><i style="width:'+s.values[i]+'%"></i></span><em></em></span>').join('');
- $('meters').ariaLabel=stats.map((name,i)=>name+' '+s.values[i]).join(', ')+'. Zasady gry';
- $('day').innerHTML='Dzień '+s.day+'<b></b>'+date(s.day);
- const face=end?s.face:event.person;
- if($('face').getAttribute('src')!==pic(face)){
-  $('face').src=pic(face);
-  $('card').classList.remove('enter');
-  void $('card').offsetWidth;
-  $('card').classList.add('enter');
- }
- $('card').style.cursor=ask?'grab':'default';
- $('speaker').textContent=end?endings[s.ending][0]:ask?speakers[event.person]:last.choice;
- $('speech').innerHTML=ask?'<div>'+event.text+'</div>':'<div>'+last.result+'</div>'+(end?'<div class="eyebrow">Odkryte zakończenia · '+seen.length+' / '+endings.length+'</div>':effects(last.diff));
- $('choices').innerHTML=ask?event.choices.map((a,i)=>button(a.label,i,a.icon)).join(''):end?button('Nowe życie','new','star')+button('Dziennik','journal','book'):button('Następny dzień','next','star');
- const speech=$('speech');
- speech.classList.remove('enter');void speech.offsetWidth;speech.classList.add('enter');
- if(ask){
-  Array.from($('choices').children).forEach((el,i)=>{
-   const preview=()=>showChanges(event.choices[i].effects);
-   el.onpointerenter=ev=>{if(ev.pointerType==='mouse')preview()};
-   el.onfocus=preview;
-   el.onblur=el.onpointerleave=()=>showChanges([]);
-  })
- }
- if(s.day<21&&!end){const pre=new Image();pre.src=pic(scene({...s,day:s.day+1}).person)}
-}
-function showChanges(changes){
- document.querySelectorAll('.meter em').forEach((em,i)=>{
-  const n=changes[i];em.textContent=n?(n>0?'+':'')+n:'';
-  em.style.color=n>0?'#abdfb1':'#ff9883';
- });
-}
-let lastTime=-1000;
-function play(act){
- const now=performance.now();
- if(now-lastTime<250)return;
- if(act==='new'){
-  let old=s.name;do{s=start()}while(s.name===old);
-  modal.close();
- }else if(act==='next'&&s.phase==='result')advance(s);
- else if((act==='0'||act==='1')&&s.phase==='choice')decide(s,Number(act));
- else return;
- lastTime=now;save();draw();chime(s.phase==='end'?98:s.phase==='result'?164.81:246.94);
+ const picking=!s;
+ document.body.classList.toggle('picking',picking);
+ $('picker').hidden=!picking;$('play').hidden=picking;
  window.scrollTo(0,0);
+ if(picking){select(selected);return}
+ const h=hero(),e=scenes[s.node](s),l=s.log.at(-1),end=s.phase==='end',result=s.phase==='result';
+ $('profile').innerHTML='<img alt="" src="'+pic(portraits[s.hero])+'"><div><strong>'+h.name+'</strong><small>'+h.role+'</small></div>';
+ $('meters').innerHTML=meter('Życie',s.hp,h.maxHp,'heart','hp')+meter('Poczytalność',s.san,h.maxSan,'eye','san');
+ $('meters').ariaLabel='Życie '+s.hp+' z '+h.maxHp+', poczytalność '+s.san+' z '+h.maxSan+'. Zasady';
+ $('day').textContent=end?'Epilog':sceneName(s.node);
+ const face=end?portraits[s.hero]:e.face;
+ if($('face').getAttribute('src')!==pic(face)){
+  $('face').src=pic(face);$('card').classList.remove('enter');void $('card').offsetWidth;$('card').classList.add('enter');
+ }
+ $('who').textContent=end?h.name:result?'Twój wybór':captions[face];
+ $('speaker').textContent=end?endings[s.ending][0]:result?l.choice:e.title;
+ $('speech').innerHTML=end?endings[s.ending][1]+' '+epilogue(s)+'<div class="trail">Odkryte zakończenia · '+seen.length+' / '+Object.keys(endings).length+'</div>':result?rollInfo(l.check)+escapeHTML(l.result)+changes(l):escapeHTML(e.text);
+ $('choices').innerHTML=end?action('Wybierz nową postać','reset')+action('Dziennik','journal'):result?action(s.ending||l.next.startsWith('end:')?'Epilog':chapter(l.next)!==chapter(s.node)?sceneName(l.next):'Dalej','next'):options(e);
+ $('speech').classList.remove('enter');void $('speech').offsetWidth;$('speech').classList.add('enter');
+}
+function play(a){
+ if(!s||performance.now()-lastAction<230)return;
+ if(a==='next'&&s.phase==='result'){RPG.advance(s)}
+ else if(s.phase==='choice'&&/^[0-3]$/.test(a)){
+  let e=scenes[s.node](s);
+  if(!e.choices[+a])return;
+  RPG.choose(s,e,+a);
+ }else return;
+ lastAction=performance.now();save();draw();chime(s.ending?98:s.phase==='result'?164.81:246.94);
 }
 function show(page){
  const heading=t=>'<h2 id="modalHeading">'+t+'</h2>';
  let body='';
- if(page==='profile'){
-  body='<img alt="" class="bio" src="'+pic(s.face)+'">'+heading(s.name)+'<div class="eyebrow">'+trade()+' · '+age()+'</div><p>'+jobs[s.job][2]+'</p><p>'+past[s.history]+'</p><p class="eyebrow">Wilcze Doły · powiat łomżyński</p>'+button('Wróć do gry','close');
- }else if(page==='journal'){
-  body=heading('Dziennik')+'<div class="eyebrow">'+s.name+' · Dzień '+s.day+' z 21</div>';
-  if(!s.log.length)body+='<p>13 października 1927</p><p>We wsi mówią, że w Zaduszki żniwiarz wróci po swoich. Zostały trzy tygodnie.</p><p>Tu zapiszą się twoje decyzje i ich skutki.</p>';
-  body+=[...s.log].reverse().map(l=>'<section class="entry"><div class="eyebrow">'+date(l.day)+'</div><h3>'+speakers[l.person]+'</h3><p>'+l.text+'</p><h3>'+l.choice+'</h3><p>'+l.result+'</p>'+effects(l.diff)+'</section>').join('');
+ if(page==='profile'&&s){
+  const h=hero();
+  body='<img alt="" class="bio" src="'+pic(portraits[s.hero])+'">'+heading(h.name)+'<div class="eyebrow">'+h.role+'</div><p>'+bios[s.hero]+'</p>'+statrow(h)+health(s.hp+'/'+h.maxHp,s.san+'/'+h.maxSan)+'<h3>Ekwipunek</h3><p class="item">'+(s.items.length?s.items.map(escapeHTML).join(' · '):'Puste kieszenie')+'</p>';
+  if(Object.keys(s.relations).length)body+='<h3>Relacje</h3>'+Object.entries(s.relations).map(([k,v])=>'<div class="row">'+escapeHTML(k)+'<span>'+signed(Number(v))+'</span></div>').join('');
+  body+=action('Wróć do gry','close');
+ }else if(page==='journal'&&s){
+  body=heading('Dziennik')+'<div class="eyebrow">'+hero().name+' · '+s.log.length+' '+(s.log.length===1?'decyzja':s.log.length>=2&&s.log.length<=4?'decyzje':'decyzji')+'</div>';
+  if(!s.log.length)body+='<p>Tu zapiszą się twoje wybory i ich skutki.</p>';
+  body+=[...s.log].reverse().map(l=>'<section class="entry"><div class="eyebrow">'+sceneName(l.node)+'</div><h3>'+escapeHTML(l.title)+'</h3><p>'+escapeHTML(l.text)+'</p><h3>'+escapeHTML(l.choice)+'</h3>'+rollInfo(l.check)+'<p>'+escapeHTML(l.result)+'</p>'+changes(l)+'</section>').join('');
  }else if(page==='rules'){
-  body=heading('Jak grać')+'<p>Przetrwaj do Zaduszek i zdecyduj o losie wsi. Każdego dnia wybierz jedną odpowiedź. Jeśli którykolwiek wskaźnik spadnie do zera, twoja historia dobiegnie końca.</p>'+
-  stats.map((name,i)=>'<div class="rule" style="--tint:'+colors[i]+'">'+icon(symbols[i])+'<div><strong>'+name+' · '+s.values[i]+'/100</strong>'+details[i]+'</div></div>').join('')+
-  '<p>Wybierz przycisk, przeciągnij portret w lewo lub w prawo albo użyj strzałek. Przytrzymaj i przeciągnij portret, by podejrzeć zmiany. Spacją przejdziesz do następnego dnia.</p>'+button('Wróć do gry','close');
+  const h=s?hero():RPG.heroes[selected];
+  body=heading('Jak grać')+'<p>Decyzje zmieniają przebieg kolejnych rozdziałów. Gdy życie lub poczytalność spadnie do zera, historia postaci się kończy.</p><h3>'+h.name+'</h3>'+health(h.maxHp,h.maxSan)+RPG.stats.map((v,i)=>'<div class="row">'+labels[i]+' · '+v+'<span>'+h.stats[i]+' ('+signed(RPG.mod(h.stats[i]))+')</span></div>').join('')+'<p>Przy wyborze z kością zobaczysz cechę i szansę sukcesu. Do rzutu k20 dodajesz modyfikator cechy z nawiasu oraz 3 za pasujący przedmiot. Wynik musi osiągnąć próg testu. Naturalne 1 oznacza porażkę, a 20 sukces.</p><p>Karta postaci pokazuje ekwipunek i relacje. Możesz wybierać klawiszami 1–4, a spacją przejść dalej.</p>'+action('Wróć','close');
  }else if(page==='confirm'){
-  body=heading('Zacząć od nowa?')+'<p>Stracisz bieżący zapis. Nowa postać otrzyma losowy życiorys. Odkryte zakończenia pozostaną w kronice.</p>'+button('Losuj nową postać','new')+button('Wróć do gry','close');
+  body=heading('Zacząć od nowa?')+'<p>Utracisz bieżący zapis. Odkryte zakończenia pozostaną w kronice.</p>'+action('Wybierz postać','reset')+action('Wróć do gry','close');
  }else if(page==='ends'){
-  body=heading('Kronika wsi')+'<p class="eyebrow">Odkryte zakończenia · '+seen.length+' / '+endings.length+'</p>'+endings.map((end,i)=>'<div class="entry">'+(seen.includes(i)?'<h3>'+end[0]+'</h3><p>'+end[1]+'</p>':'<span class="eyebrow">'+(i+1)+' · Nieodkryte</span>')+'</div>').join('');
+  body=heading('Kronika wsi')+'<p class="eyebrow">Odkryte zakończenia · '+seen.length+' / '+Object.keys(endings).length+'</p>'+Object.entries(endings).map(([id,end],i)=>'<div class="entry">'+(seen.includes(id)?'<h3>'+end[0]+'</h3><p>'+end[1]+'</p>':'<span class="eyebrow">'+(i+1)+' · Nieodkryte</span>')+'</div>').join('');
  }else{
-  body=heading('Wilcze Doły')+'<div class="eyebrow">Dzień '+s.day+' z 21</div>'+button('Wróć do gry','close')+button('Twój życiorys','profile')+button('Jak grać','rules')+button('Kronika wsi','ends')+button('Nowe życie',s.phase==='end'?'new':'confirm')+'<p>'+(writable?'Gra zapisuje się automatycznie w tej przeglądarce.':'Zapis w tej przeglądarce jest niedostępny.')+'</p>';
+  body=heading('Wilcze Doły')+'<div class="eyebrow">Podlasie · 1927</div>'+action(s?'Wróć do gry':'Wybór postaci','close')+(s?action('Karta postaci','profile'):'')+action('Jak grać','rules')+action('Kronika wsi','ends')+(s?action('Nowa gra',s.phase==='end'?'reset':'confirm'):'')+'<p>'+(writable?'Gra zapisuje się automatycznie w tej przeglądarce.':'Zapis w tej przeglądarce jest niedostępny.')+'</p>';
  }
  $('content').innerHTML=body;
  if(!modal.open)modal.showModal();
@@ -104,44 +143,27 @@ $('settings').onclick=()=>show('menu');
 $('close').onclick=()=>modal.close();
 modal.onclick=e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}};
 document.addEventListener('click',e=>{
- const action=e.target.closest('[data-act]')?.dataset.act;
- if(!action)return;
- if(action==='close')modal.close();
- else if(['new','next','0','1'].includes(action))play(action);
- else show(action);
+ const a=e.target.closest('[data-act]')?.dataset.act;
+ if(!a)return;
+ if(a==='close')modal.close();
+ else if(a==='reset'){modal.close();s=null;save();draw()}
+ else if(a==='next'||/^[0-3]$/.test(a))play(a);
+ else show(a);
 });
 document.addEventListener('keydown',e=>{
  if(modal.open||e.altKey||e.metaKey||e.ctrlKey||e.repeat)return;
- if(e.key==='Escape')show('menu');
+ if(e.key==='Escape'){show('menu');return}
+ if(!s){
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();select(selected+(e.key==='ArrowLeft'?-1:1))}
+  if(/^[123]$/.test(e.key))select(+e.key-1);
+  return;
+ }
  if(e.key.toLowerCase()==='d')show('journal');
- if(['ArrowLeft','ArrowRight','1','2'].includes(e.key)){
-  e.preventDefault();play(['1','ArrowLeft'].includes(e.key)?'0':'1');
- }else if((e.key===' '||e.key==='Enter')&&s.phase==='result'&&e.target.tagName!=='BUTTON'){
+ if(/^[1234]$/.test(e.key))play(String(+e.key-1));
+ else if((e.key===' '||e.key==='Enter')&&s.phase==='result'&&e.target.tagName!=='BUTTON'){
   e.preventDefault();play('next');
  }
 });
-const card=$('card');
-let drag=null;
-card.onpointerdown=e=>{
- if(s.phase!=='choice'||!e.isPrimary||e.button!==0)return;
- card.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,dist:0};
- card.style.transition='none';
-};
-card.onpointermove=e=>{
- if(!drag||drag.id!==e.pointerId)return;
- const x=drag.dist=Math.min(135,Math.max(-135,e.clientX-drag.x));
- card.style.transform='translateX('+x+'px) rotate('+x/11+'deg)';
- const selected=Math.abs(x)<20?-1:x<0?0:1;
- [...$('choices').children].forEach((b,i)=>b.classList.toggle('selected',selected===i));
- showChanges(scene(s).choices[selected]?.effects||[]);
-};
-card.onpointerup=card.onpointercancel=card.onlostpointercapture=e=>{
- if(!drag||e.pointerId!==drag.id)return;
- const x=drag.dist;drag=null;
- card.style.transition='transform .25s ease';card.style.transform='';
- showChanges([]);document.querySelectorAll('.selected').forEach(b=>b.classList.remove('selected'));
- if(e.type==='pointerup'&&Math.abs(x)>62)play(x<0?'0':'1');
-};
 let ctx,master,sound=false;
 function tone(freq,volume,at,duration){
  const osc=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime+at;
@@ -178,4 +200,4 @@ for(let i=0;i<36;i++){
  mote.style.cssText='left:'+Math.random()*100+'%;top:'+(47+Math.random()*52)+'%;width:'+size+'px;height:'+size+'px;animation-delay:-'+Math.random()*12+'s;animation-duration:'+(5+Math.random()*9)+'s';
  $('sparks').append(mote);
 }
-save();audioIcon();draw();
+audioIcon();draw();
