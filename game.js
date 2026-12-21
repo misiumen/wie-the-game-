@@ -2,7 +2,6 @@
 const $=id=>document.getElementById(id);
 const modal=$('modal'),panel=$('heroes'),key='wilcze.doly.rpg.3';
 const pic=id=>'assets/'+id+'.webp?v=3';
-const pick=a=>a[Math.floor(Math.random()*a.length)];
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const dice='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1 29 9v14l-13 8L3 23V9ZM3 9l13-1 13 1-4 12-9 10-9-10ZM7 21l9-13 9 13Zm9-20v7M3 23l4-2m22 2-4-2"/></svg>';
 const signed=n=>n>0?'+'+n:String(n);
@@ -54,7 +53,7 @@ panel.addEventListener('scroll',()=>{
 window.addEventListener('resize',()=>{if(!s)select(selected)});
 panel.onclick=e=>{const el=e.target.closest('.hero');if(el)select(Number(el.dataset.hero))};
 $('prev').onclick=()=>select(selected-1);$('after').onclick=()=>select(selected+1);
-$('start').onclick=()=>{if(!s){s=RPG.start(RPG.heroes[selected].id);lastAction=performance.now();save();draw();chime(220)}};
+$('start').onclick=()=>{if(!s){s=RPG.start(RPG.heroes[selected].id);lastAction=performance.now();save();draw()}};
 function meter(title,v,max,sym,tint){
  return '<div class="readout '+(v<=3?'low':'')+'" style="--tint:var(--'+tint+');--value:'+100*v/max+'%">'+icon(sym)+'<span><small>'+title+'</small>'+v+'/'+max+'<i><b></b></i></span></div>';
 }
@@ -93,6 +92,7 @@ function spread(r){
   '<div class="footnote">'+(rel?'<b>Relacje</b> '+rel+'<br>':'')+'<b>Ekwipunek</b> '+(r.items.map(escapeHTML).join(' · ')||'Puste kieszenie')+'</div></div>';
 }
 function draw(){
+ music.update(s);
  const picking=!s;
  document.body.classList.toggle('picking',picking);
  $('picker').hidden=!picking;$('play').hidden=picking;
@@ -127,7 +127,7 @@ function play(a){
   if(!e.choices[+a])return;
   RPG.choose(s,e,+a);
  }else return;
- lastAction=performance.now();save();draw();chime(s.ending?98:s.phase==='result'?164.81:246.94);
+ lastAction=performance.now();save();draw();
 }
 function show(page){
  const heading=t=>'<h2 id="modalHeading">'+t+'</h2>';
@@ -184,40 +184,16 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();play('next');
  }
 });
-let ctx,master,sound=false;
-function tone(freq,volume,at,duration){
- const osc=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime+at;
- osc.type='sine';osc.frequency.value=freq;osc.connect(gain);gain.connect(master);
- gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(volume,t+Math.min(.15,duration*.08));gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
- osc.start(t);osc.stop(t+duration+.01);
-}
-function chime(base){
- if(!sound)return;
- tone(base,.115,0,1.8);tone(base*2.002,.035,0,1.5);tone(base*1.5,.04,.18,2.1);
-}
-function atmosphere(){
- if(!sound||document.hidden)return;
- tone(73.42,.09,0,10);tone(110,.055,.5,10);tone(pick([146.83,164.81,174.61,220]),.04,2,7);
- tone(pick([220,293.66,349.23]),.024,4,5);
-}
-function audioIcon(){
+function audioIcon(sound){
  $('audio').innerHTML=icon(sound?'on':'off');
  $('audio').title=$('audio').ariaLabel=sound?'Wycisz dźwięk':'Włącz dźwięk';
  $('audio').setAttribute('aria-pressed',String(sound));
 }
-$('audio').onclick=async()=>{
- if(!ctx){
-  ctx=new (window.AudioContext||window.webkitAudioContext)();
-  master=ctx.createGain();master.connect(ctx.destination);
- }
- sound=!sound;audioIcon();
- if(sound){await ctx.resume();atmosphere();chime(220)}else await ctx.suspend();
-};
-document.addEventListener('visibilitychange',()=>{if(sound){if(document.hidden)ctx.suspend();else ctx.resume()}});
-setInterval(atmosphere,7500);
+const music=ambient.create(audioIcon);
+$('audio').onclick=music.toggle;
 for(let i=0;i<36;i++){
  const mote=document.createElement('b'),size=1+Math.random()*2;
  mote.style.cssText='left:'+Math.random()*100+'%;top:'+(47+Math.random()*52)+'%;width:'+size+'px;height:'+size+'px;animation-delay:-'+Math.random()*12+'s;animation-duration:'+(5+Math.random()*9)+'s';
  $('sparks').append(mote);
 }
-audioIcon();draw();
+audioIcon(false);draw();
