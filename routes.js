@@ -1,225 +1,63 @@
 "use strict";
 
-// Rozwidlenia po oddaniu jądra. Każdy wariant zajmuje pięć spotkań.
-const extraRoutes = {
-  army1: s => ({
-    title: "Pobór po śmierci", face: 7,
-    text: "Wrona wpina jądro w aparat telegraficzny na stacji. Wyczytuje poległych. Z szyn wąskotorówki jeden po drugim meldują się obecni. „Do Łomży mam odstawić kompanię. Ministerstwo o puls nie pyta”.",
-    choices: [
-      {label: "Podsłucham meldunki", test: [4, 12],
-       ok: {text: "Sto różnych gardeł nabiera tchu w tej samej chwili. Zanim kapitan zamknie teczkę, przepisujesz nazwiska z pierwszej strony.", next: "army2", add: ["Odpis listy"], flags: ["oneBreath"]},
-       fail: {text: "Przykładasz ucho do szyny. Coś z drugiego końca przykłada do niej usta i szepcze twoje nazwisko.", next: "army2", san: -2}},
-      {label: "Pomogę przy załadunku",
-       ok: {text: "Za dwie godziny dźwigania skrzyń dostajesz grochówkę i opaskę obsługi pociągu. W grochówce trafia się kawałek świni. Chyba.", next: "army2", hp: -1, san: 1, add: ["Opaska kolejowa"], relations: {Wrona: 1}}}
-    ]
-  }),
+S('biel',3,14,'Za groblą',s=>(s.flags.postCart?'Helena zatrzymuje furmankę pod lasem, gdzie wczoraj umówiliście się czekać. W ostatniej chwili zdejmuje z siebie chustę, żeby było w co owinąć Janka.':'O świcie na grobli ścina cię wiatr znad rzeki. Jeszcze wczoraj na koleinach stała woda, a dziś pod podeszwą łamie się cienki lód.')+'\n\nPo drugiej stronie, w wykopie pod brzuchem siódemki, leży wywrócony wóz. Z takiego miejsca nikt by go z szosy nie wypatrzył.','cart7');
 
-  army2: s => ({
-    title: "Bilet w jedną stronę", face: 0,
-    text: "Na peronie stoją wdowy z tobołkami. „Jak chłop żyje, zabiorą rentę. Jak nie żyje, po kiego diabła mu kalesony?” Wrona niesie jądro na parowóz. Do pierwszego gwizdka zostało parę minut.",
-    choices: [
-      {label: "Wejdę na parowóz", test: [3, 11, "Opaska kolejowa"],
-       ok: {text: "Przemykasz do budki. Pod siedzeniem maszynisty leży schemat uzwojenia jądra z poprawkami naniesionymi czerwonym ołówkiem.", next: "armyCab", add: ["Schemat uzwojenia"]},
-       fail: {text: "Sierżant następuje ci na dłoń. Puszczasz poręcz i lądujesz po pas w węglu. Stąd też da się wejść do budki.", next: "armyCab", hp: -2}},
-      {label: "Zbiorę rodziny poległych",
-       ok: {text: "Wdowy obstawiają przejazd. Rozalia przyprowadza jeszcze cztery. Połowa była zaręczona z tym samym ułanem.", next: "armyWomen", relations: {Rozalia: 1, Wrona: -1}}}
-    ]
-  }),
+S('cart7',3,14,'Co zostało z wozu','Zaczynasz od wygrzebania spod desek kapelusza. Pod nim leżą kromki, już napuchłe od wody, i scyzoryk wbity po sam trzonek w zwój drutu. Tam, gdzie Janek stanął, żeby odciąć sobie jeszcze kawałek, darń zapadła się do środka. Kiedy wołasz w głąb, słyszysz w odpowiedzi szmer piasku zsypującego się ze ścian.',s=>[
+ C('Odwalę skrzynię wozu od zapadliska','pit7','W spróchniałej belce odsłaniasz żeliwne ucho, do którego kiedyś mocowano blok. Wybijasz sworzeń otoczakiem.',{add:['Bloczek'],flags:['block']},[2,12,'Klucz francuski'],'Zanim zdążysz się odsunąć, resztki wozu jadą w dół razem z tobą. Wyciągasz nogę spod koła kosztem sporego płata skóry na piszczeli.',{hp:-2}),
+ C('Zejdę po stopniach na pancerzu','hatch7','Przypinasz do ostatniego szczebla chustkę. Ludziom, którzy będą tędy wracać, pokaże, gdzie kończy się grunt.',{flags:['marked']}),
+ s.flags.survey&&C('Odszukam na mapie stary przekop','pit7','Dzięki kresce, którą mierniczy pociągnął aż do rowu, obchodzisz dół od suchej strony. Z belki nad wykopem zdejmujesz żeliwny bloczek.',{add:['Bloczek'],flags:['block','marked']})
+]);
 
-  armyCab: s => ({
-    title: "Cudzy oddech", face: 7,
-    text: s.flags.oneBreath
-      ? "Jeden oddech na całą kompanię. Teraz widzisz skąd. Spod torów wyłazi mokry przewód, pęcznieje z każdym wdechem i wciska się do gniazda w jądrze."
-      : "Jądro łapie oddech przez mokry przewód, który wyrósł między podkładami. Wrona przykrywa go płaszczem. „Kapelan już to oglądał. Poprosił o przeniesienie do artylerii”.",
-    choices: [
-      ({
-        priest: {label: "Odprawię apel zmarłych", test: [0, 12, "Brewiarz"],
-          ok: {text: "Na wezwanie „Wieczny odpoczynek” szereg odpowiada „Tak jest!”. W tej krótkiej ciszy dostrzegasz, który styk porusza językami żołnierzy.", next: "armyWire", flags: ["contact"]},
-          fail: {text: "Każdy głos odmawia inną zwrotkę. Rozpoznajesz głos matki, choć wczoraj przysłała ci świeżo upieczony placek.", next: "armyWire", san: -2}},
-        milk: {label: "Wykręcę przewód", test: [2, 10],
-          ok: {text: "Wykręcasz przewód jak mokrą szmatę. Gasną wszystkie lampki prócz jednej. Już wiesz, którym stykiem płynie głos.", next: "armyWire", flags: ["contact"]},
-          fail: {text: "Z przewodu strzela gorąca, słona piana. Pod paznokciami zostaje ci czarny piasek.", next: "armyWire", hp: -2}},
-        tramp: {label: "Rozkręcę gniazdo", test: [3, 12, "Klucz francuski"],
-          ok: {text: "Gwint lewy, jak w przedwojennych kroczakach. Pod pokrywą drga jeden styk. Przy każdym drgnięciu słyszysz urwaną sylabę.", next: "armyWire", flags: ["contact"]},
-          fail: {text: "Zardzewiała pokrywa puszcza nagle. Masz rozciętą brew i pełne usta smaru.", next: "armyWire", hp: -2}}
-      })[s.hero],
-      {label: "Wciągnę palacza do spisku",
-       ok: {text: "Palacz wysłuchuje cię przy łopacie. Jego syn zginął pod Radzyminem. Za jedno słowo od chłopaka oddałby obie ręce.", next: "armyWire", flags: ["fireman"], san: -1}}
-    ]
-  }),
+S('pit7',3,14,'Strop','W szczelinie pod wozem ledwie mieści ci się ramię. Przez mokrą glinę wymacujesz koniec drabiny, na której ktoś położył od spodu ciężkie drzwi. Kiedy uderzasz kamieniem w szczebel, na górze w kabinie kroczaka rozlega się brzęk dzwonka.\n\nZanim uda ci się wdrapać na pancerz, ktoś już podnosi słuchawkę.','chair7');
 
-  armyWire: s => ({
-    title: "Ostatni podkład", face: 7,
-    text: s.flags.fireman
-      ? "Z paleniska pada ciche „Tatulu”. Palacz zastępuje ci drogę z łopatą. Za ostatnim podkładem zaczyna się dawna miedza. Jeśli pociąg ruszy, przeciągnie przez nią przewód."
-      : "Z ostatniego podkładu wyrastają małe białe korzenie. Za nim dawna miedza. Jeśli pociąg ruszy, przeciągnie przez nią przewód. Wrona unosi gwizdek.",
-    choices: [
-      {label: s.flags.contact ? "Odłączę namierzony styk" : "Odszukam styk głosu",
-       test: [1, s.flags.contact ? 9 : 14, "Schemat uzwojenia"],
-       ok: {text: "Szczypce przecinają blaszkę. Przewód wiotczeje. Po raz pierwszy każdy żołnierz oddycha we własnym tempie.", next: "army5", flags: ["cutVoice"]},
-       fail: {text: "Rozlega się gwizd. Prąd rzuca cię na ścianę budki. Koła drgnęły, a mokry przewód jest już po drugiej stronie miedzy.", next: "army5", hp: -2, san: -1}},
-      {label: "Zablokuję koła łopatą",
-       ok: s.flags.fireman
-         ? {text: "Palacz nie puszcza łopaty. Parowóz podjeżdża o metr. Tyle wystarczyło, żeby przewód przerósł miedzę.", next: "army5", san: -2}
-         : {text: "Trzonek pęka, metalowa część łopaty klinuje koło. Dostajesz drzazgą w policzek. Kolejarze zatrzymują skład.", next: "army5", hp: -2, flags: ["railCrew"]}},
-      ...(s.flags.fireman ? [{label: "Oddam mu słuchawkę",
-        ok: {text: "Głos prosi o imię. „Synu, ty przecież wiesz, jak mi na imię”. Palacz zdejmuje z głowy czapkę i sam zaciąga hamulec.", next: "army5", flags: ["railCrew"], san: -1}}] : [])
-    ]
-  }),
+S('hatch7',3,14,'Jeden stopień niżej','Pod butem ugina się pogięta blacha, przez którą widać od spodu drzwi zapadni. Wszystko, co zostało z wozu, spoczywa na zawiasach. Żeby je odsłonić, trzeba by podnieść całą maszynę.\n\nZ góry słychać kogoś, kto prosi do telefonu Helenę Wyrzykową. Wciągasz się przez otwarty właz.','chair7');
 
-  armyWomen: s => ({
-    title: "Wdowy na torach", face: 1,
-    text: s.flags.oneBreath
-      ? "Mówisz Rozalii o jednym oddechu stu ludzi. „To każ im kaszlnąć po kolei”. Z wagonu wołają już mężowie. Kobiety puszczają się pod ręce coraz luźniej."
-      : "Z pustych wagonów każdy mąż woła swoją żonę. Jedna z kobiet podnosi rogatkę. Rozalia wzdycha. „Siedem lat spokoju. Musiał akurat dziś wytrzeźwieć”.",
-    choices: [
-      ({
-        priest: {label: "Zapytam o imiona z chrztu", test: [1, 11, "Odpis listy"],
-          ok: {text: "Kaprala Wilka chrzczono jako Bonifacego. „Kapral Wilk!” upiera się głos. Zosia potwierdza, że mąż znał swoje imię nawet w sobotę.", next: "armyProof", flags: ["witness"]},
-          fail: {text: "Głos zna wszystkie imiona. Przy bierzmowaniu wymienia też twoje. Nigdy tu o nim nikomu nie było mowy.", next: "armyProof", san: -2}},
-        milk: {label: "Spytam, komu winni za mleko", test: [4, 11, "Odpis listy"],
-          ok: {text: "Każdy z osobna zarzeka się, że nie ma długu. „Mój by się tak bezczelnie nie zapierał. Zawsze mówił, że w piątek odda”. Zosia staje przy tobie.", next: "armyProof", flags: ["witness"]},
-          fail: {text: "Rozliczają się co do grosza. Potem pytają o tę wodę dolewaną do mleka na plebanii. Wdowy patrzą na ciebie z nowym zainteresowaniem.", next: "armyProof", san: -1, relations: {Leon: -1}}},
-        tramp: {label: "Zagwiżdżę po złomiarsku", test: [4, 10],
-          ok: {text: "Na sygnał do zbiórki złomu wszystkie wagony odpowiadają stukiem jednego młotka. Zosia też to słyszy. „Pod podłogą, koło osi”.", next: "armyProof", flags: ["witness"]},
-          fail: {text: "Ktoś odgwizduje z wnętrza twoich ust. Zęby bolą jak po całym tygodniu na denaturacie.", next: "armyProof", hp: -1, san: -1}}
-      })[s.hero],
-      {label: "Położę się na szynach",
-       ok: {text: "Ułani próbują cię odciągnąć. Zaraz obok kładzie się Zosia. „Przynajmniej raz legnę przy kimś, kto rano będzie na miejscu”.", next: "armyProof", hp: -2, flags: ["witness"], relations: {Rozalia: 1}}}
-    ]
-  }),
+S('chair7',3,18,'Centrala','W fotelu strzelca siedzi człowiek w sukiennym kapturze. Ma słuchawkę przy uchu, choć druga połowa sznura, zwinięta na kolanach, kończy się pędzelkiem zielonych włosków.\n\n— Poczekajcie, zaraz wam kogoś dam.\n\nOddaje ci miejsce. Kiedy się podnosi, widać, że przez bliznę na policzku nie domyka mu się lewe oko.',s=>[
+ s.flags.postCall&&C('Zagwiżdżę tak, jak uczyła Helena','call7','Na drugi krótki gwizd ktoś na dole odpowiada swoim. Zanim puścisz bakelit, Janek zdąży jeszcze spytać, czy aby nie zaziębiłaś gardła, Helenko.',{flags:['whistle','answer'],relations:{Helena:1}}),
+ C('Wezmę słuchawkę i zapytam o drogę','call7','Żeby usłyszeć odpowiedź, musisz przycisnąć mokrą słuchawkę do ucha. Od spodu wystaje kawałek drutu, który wchodzi ci w skórę.',{san:-1,flags:['answer','hurtEar']}),
+ C('Każę mu powtórzyć przy mnie, co usłyszał','strip7','Człowiek usuwa rękę z mosiężnego wałka. W szczelinie pod twoim łokciem pojawia się brzeżek papieru.',{flags:['witness']}),
+ owns(s,'Słuchawka')&&C('Podłączę do gniazda swoją słuchawkę','call7','Twój przewód pasuje do mniejszego z dwóch otworów. Przez chwilę słyszysz ich obu, zanim obcy zorientuje się, że jego też ktoś podsłuchuje.',{flags:['answer','double']})
+]);
 
-  armyProof: s => ({
-    title: "Sto par butów", face: 0,
-    text: (s.flags.witness ? "Zosia przytrzymuje ci lustro pod wagonem." : "Józwa wsuwa pod wagon lusterko do golenia.") + " W odbiciu widać sto par butów, a w każdym ten sam siny paluch. Spod osi w stronę wsi pełznie gruby, mokry sznur.",
-    choices: [
-      {label: "Pokażę prawdę wdowom", test: [0, s.flags.witness ? 9 : 14],
-       ok: {text: "Rozalia rozdziela robotę. Trzy wdowy do hamulca, pięć do sznura, jedna do kapitana. Ta ostatnia wraca w jego czapce.", next: "army5", flags: ["widows"], relations: {Rozalia: 1}},
-       fail: {text: "Lustro pęka pod oficerką. Wdowy rzucają się do wagonów, a sznur wpełza pod pierwszą chałupę.", next: "army5", san: -2, relations: {Wrona: -1}}},
-      {label: "Przetnę sznur na szynie",
-       ok: {text: "Ciągniesz sznur pod koło. Na pierwszy obrót osi sznur pęka, z gardła wyrywa ci się cudzy wrzask. Na torach zostaje brunatna posoka.", next: "army5", hp: -2, san: -1, flags: ["cutVoice"]}}
-    ]
-  }),
+S('call7',3,17,'Na drugim końcu',s=>(s.flags.double?'— Niech pan mówi do żony — podpowiada człowiek w kapturze. — Jak usłyszą, że pan sam, będą chcieli znowu wiedzieć, jak się pan nazywa.\n\n':'')+'— Przez tę dziurę to mnie nie wyciągniecie, bo na mnie siadło całe draństwo. Dalej mam sucho, jest na czym spać, sucharów tu jeszcze z wojny… Halo? Helena? Oni tu przychodzą, kiedy gaszę.\n\nW szczelinie pod twoim łokciem zbiera się w harmonijkę cienki papier.','strip7');
 
-  army5: s => ({
-    title: "Raport do Łomży", face: 7,
-    text: (s.flags.cutVoice ? "Przerwany obwód milczy." : s.flags.widows || s.flags.railCrew ? "Przy unieruchomionym składzie stoją już straże." : "We wsi głos kaprala Wilka prosi o otwarcie drzwi.") + " Wrona podsuwa raport. „Przerwa w ruchu z winy bydła na torach. Kto się podpisze?”",
-    choices: [
-      {label: "Zmuszę go do zeznań", test: [0, s.relations.Wrona > 0 ? 10 : 13, "Odpis listy"],
-       ok: {text: "Wrona dyktuje depeszę o nieudanym poborze. Na rozkaz z Łomży saperzy odcinają linię, a odcinek przy miedzy zasypują solą. Zapisujesz sposób.", next: "vigil", flags: ["seal"], relations: {Wrona: -1}},
-       fail: {text: "Kapitan zarządza powtórny apel i każe podłączyć zapasową linię. Z pierwszej chałupy po drugiej stronie miedzy ktoś melduje obecność.", next: "vigil", flags: ["breach"], san: -2}},
-      {label: "Podpiszę, żeby odjechali",
-       ok: s.flags.cutVoice
-         ? {text: "Wojsko zabiera jądro ciężarówką. Wiesz już, że przerwanie obwodu na samej granicy ucisza to, co siedzi w ziemi.", next: "vigil", flags: ["seal"], relations: {Wrona: 1}}
-         : s.flags.railCrew || s.flags.widows
-         ? {text: (s.flags.widows ? "Wdowy" : "Kolejarze") + " zostają na straży przy miedzy i obiecują stawić się na każde wezwanie. Kapitanowi brakuje odwagi, żeby spytać o podpis bydła.", next: "vigil", flags: ["allies"], relations: {Wrona: 1}}
-         : {text: "Wojsko odjeżdża. Spod podłogi w pierwszej chałupie dochodzi komenda do zbiórki. Ktoś odpowiada głosem dziecka.", next: "vigil", flags: ["breach"], san: -1, relations: {Wrona: 1}}}
-    ]
-  }),
+S('strip7',3,19,'Do rąk własnych',s=>(s.flags.answer?'Obok każdego słowa, które przed chwilą padło, widnieje mała dziurka po igle.':'Czytasz, że tam, dokąd doczołgał się Janek, ma suchy podest i wojskowe suchary, ale po ciemku ktoś do niego przychodzi.')+' Pod spodem wałek dopisuje długim, cienkim pismem „Wyrzykowa Helena”.\n\n'+(s.flags.hand?'Widzisz teraz, skąd brały się różne charaktery pisma w listach.':'Litery są takie, jakie stawia Józwa, ilekroć wypisuje pokwitowanie za podatek.')+' Człowiek w kapturze wyciąga rękę po gotowy list.','heel7');
 
-  forge1: s => ({
-    title: "Wirówka po ojcu", face: 2,
-    text: "Hanka łączy jądro z wirówką do mleka. Jednym dziobkiem leci śmietanka, drugim chude mleko. Z trzeciego, którego rano jeszcze nie było, ojciec Hanki pyta, kto mu ruszał narzędzia. Poległ siedem lat temu.",
-    choices: [
-      {label: "Zbadam trzeci dziobek", test: [1, 11, "Klucz francuski"],
-       ok: {text: "Pod języczkiem zaworu widać drobne rowki, zupełnie jak na płycie gramofonowej. Odrysowujesz ich układ na skrawku papieru.", next: "forge2", add: ["Wzór rowków"]},
-       fail: {text: "Z otworu chwyta cię za palec para mlecznych zębów. Hanka wyłącza wirówkę. Zęby zostają.", next: "forge2", hp: -2}},
-      {label: "Dam Hance chwilę z ojcem",
-       ok: {text: "Czekasz za drzwiami. Kowal dyktuje córce przepis na nalewkę, potem już tylko płaczą. Na koniec Hanka po raz pierwszy od lat mówi do kogoś „tatusiu”.", next: "forge2", san: -1, relations: {Hanka: 1}, flags: ["farewell"]}}
-    ]
-  }),
+S('heel7',3,18,'Listonosz',s=>(s.flags.track?'Wystarczy, że zerkniesz na jego lewy obcas. Brakuje w nim tego trójkącika, który wczoraj odbił się pod oknem Wyrzyków.':'Z kieszeni płaszcza wygląda początek kartki z adresem Heleny. Przy nazwisku widnieją trzy daty. Wszystkie zgadzają się z dniami, w których znajdowała listy.')+'\n\n— Pierwszego dnia to i ja próbowałem ten wóz ruszyć. We trzech żeśmy ciągnęli, z tymi dwoma od torfu. Niech no kto zapyta którego, czym się tu w piątek zajmował.',s=>[
+ C('Zatrzymam wałek, póki jeszcze pisze','proof7','Wyjmujesz zawleczkę, zanim wałek zdąży wciągnąć twoją dłoń. Pod spodem obraca się już drugi. Na grzbiecie zawleczki widać drobny wojskowy orzełek.',{flags:['pin'],add:['Zawleczka']},[3,12,'Klucz francuski'],'Palec grzęźnie między zębami koła. Obcy musi przekręcić korbę wstecz, żeby cię uwolnić.',{hp:-2}),
+ C('Poproszę, żeby pokazał, jak się pisze do Janka','proof7','Człowiek podwija rękaw. Kiedy zamyka dłoń na wałku, skóra między palcami wciąga się w rowki tak głęboko, że nie możesz na to patrzeć.',{flags:['demo'],san:-1}),
+ s.flags.track&&C('Spytam, komu jeszcze zanosił listy','proof7','Obcy wyciąga z kieszeni kartkę dla siebie. Zaczyna się od słowa „Tatusiu”, po którym ktoś cierpliwie, przez pół łokcia papieru, ćwiczył pisanie litery W.',{flags:['sonLetter']})
+]);
 
-  forge2: s => ({
-    title: "Dwa zamówienia", face: 0,
-    text: "„Spółdzielnia musi do soboty odstawić masło do Łomży, inaczej bank zabierze wirówkę. A stary kowal pamięta, którędy szły miedze przed scaleniem”. Hanka ma dość smaru na jedną noc pracy.",
-    choices: [
-      {label: "Poproszę o dawne granice", test: [0, s.flags.farewell ? 9 : 12],
-       ok: {text: "Józwa przynosi z gminy mapę sprzed wojny. Droga do młyna jest na niej jeszcze rzeką. Kowal chichocze na widok starego koryta.", next: "forgeMemory", add: ["Stara mapa"], relations: {Hanka: 1}},
-       fail: {text: "Sołtys zgadza się dopiero po długiej kłótni. Mapy nie dostaniesz. „Jeszcze mi tu ktoś znajdzie, gdzie się dawniej kończył mój sad”.", next: "forgeMemory", relations: {Józwa: -1}}},
-      {label: "Ratujmy spółdzielnię",
-       ok: {text: "Przed kuźnią wyrasta las baniek. Jedną przynosi nawet organista. We wsi od dawna podejrzewają, że ma kozę na chórze.", next: "forgeDairy", hp: -1, relations: {Józwa: 1}}}
-    ]
-  }),
+S('proof7',3,18,'Na odwrocie',s=>(s.flags.demo?'Wałek wypuszcza rysunek domu, przed którym siedzi na ławce młoda kobieta z dzieckiem. Kiedy podajesz mu kartkę, odwraca ją kilkakrotnie.\n\n— Ja tu mieszkałem?':s.flags.hurtEar?'Na ogonie listu znajdujesz adres domu, w którym minęło twoje dzieciństwo. Choćby cię kto zabił, nie wiesz już, z której strony wchodziło się do sieni.':'Obcy pokazuje ci plik kartek spiętych agrafką. Są tu twarze i miejsca, a pod każdym obrazkiem czyjaś ręka dopisała, co to było i skąd się znają.')+'\n\n— Ja sobie zaraz zapisuję, póki jeszcze wiem, co mi wzięło. Raz chciałem u nich wymóc, żeby drugi raz pokazali tę samą rzecz. Przesiedziałem tu do niedzieli, bo przecież własną żonę, myślę sobie, to mi jeszcze raz pokażą.','engine7');
 
-  forgeMemory: s => ({
-    title: "Droga przez sad", face: 2,
-    text: "Kowal dyktuje znaki graniczne. „Od krzyża czterdzieści kroków do gruszy. Potem na wprost, przez naszą kuźnię”. Hanka przestaje rysować. „Jak myśmy za piecem mieli miedzę, to ja jestem cesarzowa Austrii”.",
-    choices: [
-      ({
-        priest: {label: "Sprawdzę trasę procesji", test: [1, 12, "Brewiarz"],
-          ok: {text: "W starym brewiarzu proboszcz zapisał kolejność ołtarzy. Procesja obchodziła sad od strony rowu. Zgadza się nawet liczba kroków.", next: "forgeBoundary", flags: ["trueLine"]},
-          fail: {text: "Zapiski o procesji kończą się w pół słowa. Dalej, twoim pismem, opisano pogrzeb Hanki.", next: "forgeBoundary", san: -2}},
-        milk: {label: "Przesunę kowadło", test: [2, 11],
-          ok: {text: "Na spodzie kowadła wciąż tkwi rachunek za przewóz. Kuźnia stała kiedyś przy rowie. Jądro podaje adres sprzed przeprowadzki.", next: "forgeBoundary", flags: ["trueLine"]},
-          fail: {text: "Podstawa wysuwa się spod kowadła. Ratujesz stopę kosztem dwóch paznokci.", next: "forgeBoundary", hp: -2}},
-        tramp: {label: "Przesieję ziemię przy rowie", test: [4, 10],
-          ok: {text: "Za garść starego żużla nie będzie nawet na kielicha, ale teraz wiesz, gdzie przed wojną stała kuźnia. Właśnie tędy biegła miedza.", next: "forgeBoundary", flags: ["trueLine"]},
-          fail: {text: "W garści same zęby. Jeden ze złotą koronką. Własnym językiem wyczuwasz puste miejsce po niej.", next: "forgeBoundary", san: -2}}
-      })[s.hero],
-      {label: "Wymierzę drogę krokami",
-       ok: {text: "Za każdym razem wychodzi czterdzieści kroków, choć raz idziesz pod górę, a raz przez staw. Przy rowie znajdujesz pierwszy graniczny kamień.", next: "forgeBoundary", hp: -1, san: -1, flags: ["pace"]}}
-    ]
-  }),
+S('engine7',3,11,'Nasłuch gruntowy','Pod fotelem leży okrągłe jądro w skórzanym kołnierzu. Z niego wychodzi pęk przewodów, którymi w dwudziestym roku wojsko podsłuchiwało, czy bolszewicy już ciągną działa przez rzekę.\n\n— Siedziałem tu, gdzie wy teraz. Dopóki się ich konie nie zatrzymały, nie przyszło nam do głowy, że tyle drugich kopyt idzie pod wodą.\n\nPrzez szczelinę w podłodze widzisz drut, który niedawno wyorano na miedzy.','release7');
 
-  forgeBoundary: s => ({
-    title: "Tam, gdzie stała kuźnia", face: 1,
-    text: (s.flags.trueLine ? "Wbijasz kołek przy rowie." : "Rozalia szuka w rowie śladu po starej kuźni.") + " „Jak się granicę raz zaorze, to już nie wiadomo, kto u kogo straszy”. Od kuźni pełznie po ziemi cienka strużka śmietanki.",
-    choices: [
-      {label: "Odtworzę starą miedzę", test: [4, s.flags.trueLine ? 9 : s.flags.pace ? 11 : 14, "Stara mapa"],
-       ok: {text: "Na linii z polnych kamieni śmietanka ścina się w biały sznur. Po tamtej stronie rowu coś bezgłośnie otwiera tysiące ust.", next: "forge5", flags: ["chalkLine"]},
-       fail: {text: "Przy ostatnim kamieniu biała strużka rozdwaja się i obiega cię dookoła. Z kuźni odzywają się dwa identyczne głosy.", next: "forge5", san: -2}},
-      {label: "Wyprowadzę ludzi w pole",
-       ok: {text: "Każdy gospodarz pamięta, gdzie mu sąsiad podorał. Do północy każdy sporny łokieć ma swoją dwuosobową straż. Przeważnie uzbrojoną.", next: "forge5", hp: -2, flags: ["fieldWatch"], relations: {Rozalia: 1}}}
-    ]
-  }),
+S('release7',3,11,'Pod siedzeniem','Linia biegnąca pod polami znowu jest połączona. Na wolnym końcu papieru ukazuje się rysunek ucha Franka, z tym maleńkim strupkiem, który chłopak codziennie zrywa. Telegrafista zarzeka się, że dopóki jądro tkwi w gnieździe, będą tak brać po trochu z każdego domu.',s=>[
+ C('Odkręcę zaciski, zachowując połączenie z Jankiem','slow7','Udaje ci się zostawić przy kuli dwa krótkie wąsy, którymi da się jeszcze przywołać człowieka pod ziemią.',{flags:['tap'],add:['Przewód nasłuchu']},[1,12,'Zawleczka'],'Przy ostatnim zacisku musisz zaprzeć się gołą dłonią. Kiedy prąd wreszcie puszcza, czujesz w ustach smak starego grosza.',{san:-2},'quick7'),
+ C('Wybiję całe gniazdo obcasem','quick7','Kula toczy się do wyjścia, ciągnąc za sobą urwane końcówki. Podnosisz ją za skórzane ucho.',{flags:['fast']}),
+ s.flags.miWire&&C('Rozplotę drut tak, jak na łące','slow7','Z warkocza wyłuskujesz cieńszą parę drutów. Na grubych zostaje brunatny nalot, który tak psuł mleko.',{flags:['tap'],add:['Przewód nasłuchu']})
+]);
 
-  forgeDairy: s => ({
-    title: "Masło na zeszyt", face: 0,
-    text: "Przy pierwszej beczce gospodyni zapomina, jak się woła na cielaka. Przy drugiej nie poznaje córki. Józwa skrobie się pod czapką. „Jak to tak działa, to może by tu posadzić tego z banku?”",
-    choices: [
-      ({
-        priest: {label: "Każę powtarzać litanię", test: [0, 12, "Brewiarz"],
-          ok: {text: "Po każdym obrocie ubywa jedno wezwanie. Gdy przymykasz trzeci dziobek, wierni bez zająknięcia dochodzą do końca.", next: "forgeDebt", flags: ["valve"]},
-          fail: {text: "Od połowy litanii kobiety modlą się do czegoś, czego imienia nie potrafisz wymówić.", next: "forgeDebt", san: -2}},
-        milk: {label: "Puszczę mleko drugi raz", test: [1, 10, "Kanka mleka"],
-          ok: {text: "Zatykasz trzeci dziobek gałganem. Strumień wspomnień zawraca. Kobieta woła córkę po imieniu.", next: "forgeDebt", flags: ["valve"]},
-          fail: {text: "Z otworu tryska kwaśne mleko. Na chwilę zapominasz, jak się oddycha.", next: "forgeDebt", hp: -2}},
-        tramp: {label: "Podepnę chłodnicę Bolka", test: [3, 12, "Klucz francuski"],
-          ok: {text: "W chłodnicy skrapla się cudze wesele. Poznajesz po muzyce. Przymykasz trzeci dziobek i orkiestra milknie.", next: "forgeDebt", flags: ["valve"]},
-          fail: {text: "Z przyzwyczajenia próbujesz pierwszych kropel. Przez chwilę pamiętasz dwa porody i imiona sześciu teściowych.", next: "forgeDebt", san: -2}}
-      })[s.hero],
-      {label: "Zastąpię kobietę przy korbie",
-       ok: {text: "Zanim beczka się napełnia, z pamięci znika twarz najbliższej ci osoby. Gospodyni tuli córkę. Tej twarzy akurat nie zapomnisz.", next: "forgeDebt", san: -2, flags: ["workedShift"], relations: {Józwa: 1}}}
-    ]
-  }),
+S('slow7',3,17,'Zanim ucichnie','Jeszcze przez chwilę spod siedzenia dobiega głos Janka. Dyktuje wymiary stopy Franka, które zdjął sznurkiem. Kiedy traci rachubę, zaczyna od początku.\n\nWychodzisz przez właz z kulą pod pachą. Telegrafista już czeka na dole, skąd widać, że spod pola ku wsi biegnie drugi drut.','deal7');
+S('quick7',3,19,'Ostatni arkusik','Na podłogę wypada niedokończona podobizna Franka. Zamiast drugiej połowy twarzy chłopca widać na papierze splot korzeni, które rozchodzą się wokół oczodołu.\n\nTelegrafista przepuszcza cię przez właz. Na dole zaczepia butem drugi przewód, biegnący od zapadliska w stronę wsi.','deal7');
 
-  forgeDebt: s => ({
-    title: "Ostatnia beczka", face: 2,
-    text: (s.flags.valve ? "Hanka podaje ci zawleczkę do trzeciego dziobka." : "Hanka podaje ci pilnik i kawał blachy.") + " „Trzeba zamknąć ten pysk, zanim zeżre nam całą wieś”. Kupiec już podjechał. Brakuje jednej beczki.",
-    choices: [
-      {label: "Zablokuję zawór", test: [3, s.flags.valve ? 9 : 14, "Wzór rowków"],
-       ok: {text: "Masło trafia do beczki. Zdziwiony kupiec dostaje na drogę całusa od sołtysa i zapewnienie, że sołtys nigdy tego nie zapomni.", next: "forge5", flags: ["chalkLine"], relations: {Hanka: 1}},
-       fail: {text: "Blaszka wrzyna ci się w dłoń. Kupiec zabiera ostatnią beczkę. Nikt nie pamięta, czy zapłacił.", next: "forge5", hp: -2}},
-      {label: "Dokończymy ręcznie",
-       ok: s.flags.workedShift
-         ? {text: "Kobiety przynoszą masielnice. „Tobie już wystarczy tej korby. Siadaj”. Ktoś wciska ci do ręki pajdę z masłem.", next: "forge5", hp: 1, flags: ["fieldWatch"]}
-         : {text: "Do świtu ubijacie masło w masielnicach. Kiedy ostatnia beczka trafia na wóz, nikt nie ma już siły podnieść ręki na pożegnanie.", next: "forge5", hp: -2, flags: ["fieldWatch"]}}
-    ]
-  }),
+S('deal7',3,18,'Robota na jedną noc','— Rozalia będzie kazała tkać ręcznik na Zaduszki, bo się dowie, ilu ludziom pamięć szwankuje. Wpuśćcie mi tę nitkę między lniane, żeby przeszła przez wszystkie ręce. Jak tylko opleciecie wieś, ja się już z moimi dogadam.\n\nOdwija z kartonika rudą nić. Na zapłatę proponuje złotą obrączkę, tak cienką od noszenia, że pękła przy literach.',[
+ C('Wezmę obrączkę i przyrzeknę wszyć nić','pledge7','Zamyka ci palce na obrączce. Przed rozstaniem prosi, żeby o nici nie mówić nawet Helenie, dopóki nie przyjdzie pora.',{flags:['pact'],add:['Miedziana nić','Obrączka'],self:'Za obrączkę masz ukryć miedź w ręczniku Rozalii.'}),
+ C('Odeślę go z tym do samych tkaczek','refuse7','Telegrafista pyta, czy u was kobiety dadzą dojść do słowa obcemu. Zanim odejdzie, podnosi z błota zsunięty z dłoni krążek.',{flags:['warn'],self:'Znasz zamiary telegrafisty wobec tkaczek.'})
+]);
 
-  forge5: s => ({
-    title: "Ostatnie słowo ojca", face: 2,
-    text: (s.flags.pact ? "Miedziana nić w twojej kieszeni zaczyna drżeć." : "Miedziany przewód nawija się na oś wirówki.") + " Głos kowala prosi Hankę, żeby nitkę z cewki wetkać w płótno ochronne. „Tatuś nigdy nie umiał nawet guzika przyszyć. A teraz mi tu o osnowie gada”.",
-    choices: [
-      {label: "Oddzielę nagranie od głosu", test: [1, s.relations.Hanka > 0 ? 11 : 14, "Wzór rowków"],
-       ok: {text: "Na mosiężnym zaworze zostaje śmiech ojca. Spod ziemi dochodzi wściekłe wycie. Wystarczyło przerwać jeden zwój, dokładnie tam, gdzie wracał do początku.", next: "vigil", flags: ["seal"], relations: {Hanka: 1}},
-       fail: {text: "Zwoje się stykają. Głos ojca milknie w kuźni i odzywa się w domu Hanki, za zasuwą. Przekroczył granicę.", next: "vigil", flags: ["breach"], san: -2}},
-      {label: "Rozbiję jądro młotem",
-       ok: s.flags.chalkLine
-         ? {text: "Hanka odwraca się do ściany. Po uderzeniu zostaje na podłodze biały ślad. Wiesz już, gdzie przerwać obwód, żeby głos zamilkł.", next: "vigil", flags: ["seal"], relations: {Hanka: -1}}
-         : s.flags.fieldWatch
-         ? {text: "Głos urywa się w połowie „córeczko”. Sąsiedzi odkładają robotę i przychodzą pomóc. Hanka zostaje w kuźni sama.", next: "vigil", flags: ["allies"], relations: {Hanka: -1}}
-         : {text: "Jądro pęka. Spod progu po drugiej stronie ulicy dobiega znajome „córeczko”. Hanka upuszcza lampę.", next: "vigil", flags: ["breach"], relations: {Hanka: -1}, san: -1}}
-    ]
-  })
-};
+S('pledge7',3,19,'W środku obrączki',s=>(s.flags.postCart?'Helena zabiera cię z lasu na pustym wozie.':'Drogę powrotną przez las pokonujesz piechotą.')+' Dopiero u Wyrzyków, kiedy ogrzewasz ręce nad fajerką, udaje ci się rozchylić pęknięte złoto. Od środka, pod datą ślubu, ktoś wydrapał szpilką imię Wiktor i rok 1901.','home7');
+S('refuse7',3,1,'U furtki',s=>(s.flags.postCart?'Wracacie z Heleną po zmierzchu, z jądrem na słomie przygotowanej dla Janka.':'Do wsi docierasz po zmierzchu, kiedy u Wyrzyków pali się już lampa.')+' Rozalia chodzi od domu do domu, pytając kto ma len na zbyciu. Na wieść o propozycji telegrafisty obiecuje, że sama obejrzy każdą szpulkę.','home7');
+
+S('home7',3,16,'Przy piecu','Helena czyta ostatni list. Przy sucharach przestaje na chwilę, żeby się upewnić, czy po tylu latach nadają się jeszcze do jedzenia.\n\n— Żeby on miał te swoje zęby, to ja bym była spokojniejsza.\n\nPrzed snem wynosi na ganek dwa talerze z kolacją. Do rana mają tu siedzieć ludzie od torfu, którzy w piątek podobno próbowali dźwignąć wóz. Żaden sobie drugiego nie przypomina.','options7');
+
+S('options7',3,0,'Środa u sołtysa','Józwa przez całą środę ściąga ludzi, którzy pamiętają, którędy schodziło się pod Biel. Wrona z komendy ma plany wojskowe, Bolek zna kopaczy, co nocą wynoszą stamtąd miedź, a u Rozalii leczyli się po wojnie ocaleli z załogi. Każdy chce wcześniej obejrzeć jądro.\n\nHanka przynosi skrzynkę wysłaną trocinami. Zanim włożysz do niej kulę, uprzedza, że w razie czego ma w kuźni młot parowy.','choice7');
+
+S('choice7',3,11,'Co zrobisz z jądrem?',s=>'Pod wieczór w izbie zostajecie we dwoje z Heleną. '+(s.flags.trust?'Odkąd poprosiła cię o pomoc z drugim listem, pierwszy raz prosi o coś dla siebie.':'Zanim zdecydujesz, komu wolno zabrać skrzynkę, Helena chce mieć jedno przyrzeczenie.')+'\n\n— Jak się Janek odezwie, daj mi z nim pogadać. Ja mu wtedy na drogę tyle nagadałam, że gdyby mnie kto tak pożegnał, tobym się i sama do domu nie spieszyła.',[
+ C('Oddam jądro kapitanowi w zamian za pomoc saperów','army1','Wrona każe ci się stawić rano w szkole. Józwa dostaje polecenie, żeby odebrał nauczycielce klucze.',{flags:['army'],relations:{Wrona:1},village:'Wojsko zajmie szkołę na czas poszukiwań.',self:'Za skrzynkę odpowiadasz odtąd przed kapitanem Wroną.'}),
+ C('Sprzedam je przez Bolka, żeby opłacić kopaczy','smug1','Bolek wypłaca zadatek w kuchni, gdzie nie ma świadków. Jutro zaprowadzi cię do swoich ludzi.',{flags:['smug'],add:['Zaliczka'],relations:{Bolek:1},village:'Do poszukiwań włączają się ludzie od nielegalnego handlu miedzią.',self:'Masz zadatek od Bolka na poczet sprzedaży jądra.'}),
+ C('Zaniosę je Rozalii, która opatrywała załogę','folk1','Rozalia przez posłańca daje znać, żeby przyjść jutro po ciemku. Do tego czasu musi odprawić ludzi, którzy czekają u niej z dziećmi.',{flags:['folk'],relations:{Rozalia:1},village:'Rozalia odwołuje przyjęcia chorych, żeby zająć się sprawą Janka.',self:'Tajemnicę wraku dzielisz z Rozalią.'}),
+ C('Zatrzymam je i spróbuję samodzielnie wywołać Janka','keep1','Helena pomaga ci owinąć kulę w stare sienniki. Kiedy rano zajrzysz do skrzynki, na płótnie będzie już widać pierwsze litery.',{flags:['keep'],add:['Jądro mecha'],relations:{Helena:1},village:'Wrona odjeżdża bez jądra. Ludzie sami muszą szukać wejścia.',self:'Do prób z urządzeniem przyjdzie ci użyć własnej pamięci.'}),
+ C('Rozbiję je u Hanki, zanim komuś jeszcze zaszkodzi','break1','Helena wyciąga ze skrzynki ostatni list do niej. Kiedy umawiasz się z Hanką na jutro, Helena wychodzi bez słowa.',{flags:['break'],relations:{Helena:-1,Hanka:1},village:'Hanka szykuje kuźnię do rozbicia jądra.',self:'Helena traci nadzieję, że dasz jej porozmawiać z mężem.'})
+]);

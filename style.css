@@ -243,3 +243,47 @@ dialog .item{color:#f6dfa9}
  footer{display:none}
 }
 @media(max-width:365px){.readout{gap:4px}.readout small{font-size:.72rem}.readout svg{width:18px}#meters{gap:3vw}.kicker i{width:8px}}
+
+#speech,.entry p{white-space:pre-line;text-wrap:pretty}
+#choices .action:not(.solo){font-size:clamp(18px,2.25svh,23px);line-height:1.2}
+#choices:has(:nth-child(4)){gap:8px}
+#choices:has(:nth-child(4)) .action{min-height:52px;font-size:1.14rem}
+#recap{width:min(94vw,940px);text-align:center}
+.record{background:linear-gradient(115deg,#102426f7,#081517fc),url(assets/pole.webp) center/cover;border:1px solid #cba367;outline:1px solid #b992594f;outline-offset:-7px;box-shadow:0 12px 40px #010507b5;padding:30px clamp(23px,3vw,49px) 25px;color:#ffefd6;font-size:clamp(17px,2svh,20px);line-height:1.42;text-wrap:pretty}
+.record p{margin:10px 0}
+.theme{max-width:680px;margin:0 auto 20px;font-style:italic}
+.columns{display:grid;grid-template-columns:1fr 1fr;text-align:left;border-block:1px solid #d5ab6959;padding:20px 0}
+.columns section:first-child{border-right:1px solid #d5ab6959;padding-right:28px}
+.columns section+section{padding-left:28px}
+.stamp{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.stamp img{border-radius:50%;width:61px;aspect-ratio:1;outline:1px solid var(--gold);outline-offset:3px}
+.stamp h3{margin:0;font-size:1.7rem}
+.condition,.footnote{font-size:.92em;color:#e8c994}
+.condition em{font-style:normal}
+.footnote{margin-top:16px;color:#eddfce}
+.footnote b{margin-right:8px;color:var(--gold)}
+#recap .action{margin:20px auto 0;width:min(100%,410px);font-size:1.4rem}
+details{text-align:left;border-top:1px solid #bd985666}
+summary{padding:12px 6px;cursor:pointer;color:var(--gold);font-size:1.15rem}
+dialog .record{border:0;outline:0;background:none;box-shadow:none;padding:10px}
+dialog .record h2{display:none}
+dialog .columns{display:block}
+dialog .columns section:first-child{padding:0;border-right:none}
+dialog .columns section+section{padding:12px 0 0}
+@media(max-width:860px){
+ #play{padding-inline:0}
+ #speech{text-align:left}
+ #card{width:clamp(135px,20svh,200px)}
+ #choices .action:not(.solo){font-size:1.08rem}
+ .columns{display:block;padding:15px 0}
+ .columns section:first-child{padding:0;border-right:none}
+ .columns section+section{padding:18px 0 0;border-top:1px solid #d5ab6959;margin-top:18px}
+ .record{padding:25px 22px 22px;font-size:1.03rem}
+ .record h2{font-size:1.85rem}
+ .record p{margin:8px 0}
+ .record .stamp img{width:42px}
+ .stamp h3{font-size:1.45rem}
+ .footnote{text-align:left}
+ .condition{font-size:.92rem}
+ #recap{margin-top:10px}
+}

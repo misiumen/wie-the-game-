@@ -1,7 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
-const modal=$('modal'),panel=$('heroes'),key='wilcze.doly.rpg.2';
-const pic=id=>'assets/'+id+'.webp?v=2';
+const modal=$('modal'),panel=$('heroes'),key='wilcze.doly.rpg.3';
+const pic=id=>'assets/'+id+'.webp?v=3';
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const dice='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1 29 9v14l-13 8L3 23V9ZM3 9l13-1 13 1-4 12-9 10-9-10ZM7 21l9-13 9 13Zm9-20v7M3 23l4-2m22 2-4-2"/></svg>';
@@ -12,7 +12,7 @@ let s=null,seen=[],writable=true,selected=0,lastAction=-1000,timer;
 const hero=()=>RPG.heroes.find(h=>h.id===s?.hero);
 try{
  s=JSON.parse(localStorage.getItem(key));
- if(!hero()||!Object.hasOwn(scenes,s.node)||!Array.isArray(s.log)||!Array.isArray(s.items)||!['choice','result','end'].includes(s.phase))s=null;
+ if(!hero()||!Object.hasOwn(scenes,s.node)||!Array.isArray(s.log)||!Array.isArray(s.items)||!['choice','result','recap','end'].includes(s.phase))s=null;
  seen=JSON.parse(localStorage.getItem(key+'.ends'))||[];
  if(!Array.isArray(seen))seen=[];
 }catch{s=null}
@@ -58,7 +58,7 @@ $('start').onclick=()=>{if(!s){s=RPG.start(RPG.heroes[selected].id);lastAction=p
 function meter(title,v,max,sym,tint){
  return '<div class="readout '+(v<=3?'low':'')+'" style="--tint:var(--'+tint+');--value:'+100*v/max+'%">'+icon(sym)+'<span><small>'+title+'</small>'+v+'/'+max+'<i><b></b></i></span></div>';
 }
-const sceneName=(node)=>chapter(node)===2?'II · '+routeNames[route(s)]:chapterNames[chapter(node)];
+const sceneName=(node)=>chapter(node)===4?'IV · '+routeNames[route(s)]:chapterNames[chapter(node)];
 function options(event){
  return event.choices.map((c,i)=>{
   const t=c.test,bonus=t&&owns(s,t[2]),chance=t?RPG.chance(s,t):0;
@@ -79,6 +79,19 @@ function changes(l){
  Object.entries(l.relations).forEach(([name,n])=>delta(name,n));
  return rows.length?'<div class="results">'+rows.join('')+'</div>':'';
 }
+function spread(r){
+ const h=hero();
+ const para=t=>'<p>'+escapeHTML(t)+'</p>';
+ const delta=x=>x?' <em class="'+(x>0?'good':'bad')+'">('+signed(Number(x))+')</em>':'';
+ const picture=(face,title)=>'<div class="stamp"><img alt="" src="'+pic(face)+'"><h3>'+escapeHTML(title)+'</h3></div>';
+ const rel=Object.entries(r.relations).filter(([k,v])=>v).map(([k,v])=>escapeHTML(k)+' '+signed(Number(v))).join(' · ');
+ return '<div class="record"><div class="eyebrow">'+dates[r.n]+' 1927</div>'+
+  '<h2>'+(r.n?'Kronika rozdziału':'Kronika prologu')+'</h2><div class="theme">'+para(r.theme)+'</div>'+
+  '<div class="columns"><section>'+picture(22,'Wilcze Doły')+r.village.map(para).join('')+'</section>'+
+  '<section>'+picture(portraits[h.id],h.name)+r.self.map(para).join('')+
+  '<div class="condition">Życie '+r.hp+'/'+h.maxHp+delta(r.dh)+' · Poczytalność '+r.san+'/'+h.maxSan+delta(r.ds)+'</div></section></div>'+
+  '<div class="footnote">'+(rel?'<b>Relacje</b> '+rel+'<br>':'')+'<b>Ekwipunek</b> '+(r.items.map(escapeHTML).join(' · ')||'Puste kieszenie')+'</div></div>';
+}
 function draw(){
  const picking=!s;
  document.body.classList.toggle('picking',picking);
@@ -90,20 +103,26 @@ function draw(){
  $('meters').innerHTML=meter('Życie',s.hp,h.maxHp,'heart','hp')+meter('Poczytalność',s.san,h.maxSan,'eye','san');
  $('meters').ariaLabel='Życie '+s.hp+' z '+h.maxHp+', poczytalność '+s.san+' z '+h.maxSan+'. Zasady';
  $('day').textContent=end?'Epilog':sceneName(s.node);
+ const recap=s.phase==='recap';
+ $('scene').hidden=recap;$('recap').hidden=!recap;
+ if(recap){
+  $('recap').innerHTML=spread(s.chapters.at(-1))+action(sceneName(s.pending),'next');
+  return;
+ }
  const face=end?portraits[s.hero]:e.face;
  if($('face').getAttribute('src')!==pic(face)){
   $('face').src=pic(face);$('card').classList.remove('enter');void $('card').offsetWidth;$('card').classList.add('enter');
  }
  $('who').textContent=end?h.name:result?'Twój wybór':captions[face];
  $('speaker').textContent=end?endings[s.ending][0]:result?l.choice:e.title;
- $('speech').innerHTML=end?endings[s.ending][1]+' '+epilogue(s)+'<div class="trail">Odkryte zakończenia · '+seen.length+' / '+Object.keys(endings).length+'</div>':result?rollInfo(l.check)+escapeHTML(l.result)+changes(l):escapeHTML(e.text);
- $('choices').innerHTML=end?action('Wybierz nową postać','reset')+action('Dziennik','journal'):result?action(s.ending||l.next.startsWith('end:')?'Epilog':chapter(l.next)!==chapter(s.node)?sceneName(l.next):'Dalej','next'):options(e);
+ $('speech').innerHTML=end?endings[s.ending][1]+'<div class="trail">Odkryte zakończenia · '+seen.length+' / '+Object.keys(endings).length+'</div>':result?rollInfo(l.check)+escapeHTML(l.result)+changes(l):escapeHTML(e.text);
+ $('choices').innerHTML=end?action('Wybierz nową postać','reset')+action('Dziennik','journal'):!result&&!e.next?options(e):action(s.ending?'Zakończenie':(result?l.next:e.next).startsWith('end:')?'Zakończenie':chapter(result?l.next:e.next)!==chapter(s.node)?'Kronika rozdziału':'Dalej','next');
  $('speech').classList.remove('enter');void $('speech').offsetWidth;$('speech').classList.add('enter');
 }
 function play(a){
  if(!s||performance.now()-lastAction<230)return;
- if(a==='next'&&s.phase==='result'){RPG.advance(s)}
- else if(s.phase==='choice'&&/^[0-3]$/.test(a)){
+ if(a==='next'&&s.phase!=='end'){RPG.advance(s)}
+ else if(s.phase==='choice'&&/^[0-4]$/.test(a)){
   let e=scenes[s.node](s);
   if(!e.choices[+a])return;
   RPG.choose(s,e,+a);
@@ -119,12 +138,13 @@ function show(page){
   if(Object.keys(s.relations).length)body+='<h3>Relacje</h3>'+Object.entries(s.relations).map(([k,v])=>'<div class="row">'+escapeHTML(k)+'<span>'+signed(Number(v))+'</span></div>').join('');
   body+=action('Wróć do gry','close');
  }else if(page==='journal'&&s){
-  body=heading('Dziennik')+'<div class="eyebrow">'+hero().name+' · '+s.log.length+' '+(s.log.length===1?'decyzja':s.log.length>=2&&s.log.length<=4?'decyzje':'decyzji')+'</div>';
+  body=heading('Dziennik')+'<div class="eyebrow">'+hero().name+' · Wybory i ich skutki</div>';
+  if(s.chapters.length)body+='<h3>Kronika rozdziałów</h3>'+s.chapters.map(r=>'<details><summary>'+(r.n===4?'IV · '+routeNames[route(s)]:chapterNames[r.n])+'</summary>'+spread(r)+'</details>').join('')+'<h3>Ostatnie decyzje</h3>';
   if(!s.log.length)body+='<p>Tu zapiszą się twoje wybory i ich skutki.</p>';
   body+=[...s.log].reverse().map(l=>'<section class="entry"><div class="eyebrow">'+sceneName(l.node)+'</div><h3>'+escapeHTML(l.title)+'</h3><p>'+escapeHTML(l.text)+'</p><h3>'+escapeHTML(l.choice)+'</h3>'+rollInfo(l.check)+'<p>'+escapeHTML(l.result)+'</p>'+changes(l)+'</section>').join('');
  }else if(page==='rules'){
   const h=s?hero():RPG.heroes[selected];
-  body=heading('Jak grać')+'<p>Decyzje zmieniają przebieg kolejnych rozdziałów. Gdy życie lub poczytalność spadnie do zera, historia postaci się kończy.</p><h3>'+h.name+'</h3>'+health(h.maxHp,h.maxSan)+RPG.stats.map((v,i)=>'<div class="row">'+labels[i]+' · '+v+'<span>'+h.stats[i]+' ('+signed(RPG.mod(h.stats[i]))+')</span></div>').join('')+'<p>Przy wyborze z kością zobaczysz cechę i szansę sukcesu. Do rzutu k20 dodajesz modyfikator cechy z nawiasu oraz 3 za pasujący przedmiot. Wynik musi osiągnąć próg testu. Naturalne 1 oznacza porażkę, a 20 sukces.</p><p>Karta postaci pokazuje ekwipunek i relacje. Możesz wybierać klawiszami 1–4, a spacją przejść dalej.</p>'+action('Wróć','close');
+  body=heading('Jak grać')+'<p>Decyzje zmieniają przebieg kolejnych rozdziałów. Po każdym rozdziale w dzienniku znajdziesz opis losów wsi i swojej postaci. Gdy życie lub poczytalność spadnie do zera, historia postaci się kończy.</p><h3>'+h.name+'</h3>'+health(h.maxHp,h.maxSan)+RPG.stats.map((v,i)=>'<div class="row">'+labels[i]+' · '+v+'<span>'+h.stats[i]+' ('+signed(RPG.mod(h.stats[i]))+')</span></div>').join('')+'<p>Przy wyborze z kością zobaczysz cechę i szansę sukcesu. Do rzutu k20 dodajesz modyfikator cechy z nawiasu oraz 3 za pasujący przedmiot. Wynik musi osiągnąć próg testu. Naturalne 1 oznacza porażkę, a 20 sukces.</p><p>Karta postaci pokazuje ekwipunek i relacje. Możesz wybierać klawiszami 1–5, a spacją przejść dalej.</p>'+action('Wróć','close');
  }else if(page==='confirm'){
   body=heading('Zacząć od nowa?')+'<p>Utracisz bieżący zapis. Odkryte zakończenia pozostaną w kronice.</p>'+action('Wybierz postać','reset')+action('Wróć do gry','close');
  }else if(page==='ends'){
@@ -147,7 +167,7 @@ document.addEventListener('click',e=>{
  if(!a)return;
  if(a==='close')modal.close();
  else if(a==='reset'){modal.close();s=null;save();draw()}
- else if(a==='next'||/^[0-3]$/.test(a))play(a);
+ else if(a==='next'||/^[0-4]$/.test(a))play(a);
  else show(a);
 });
 document.addEventListener('keydown',e=>{
@@ -159,8 +179,8 @@ document.addEventListener('keydown',e=>{
   return;
  }
  if(e.key.toLowerCase()==='d')show('journal');
- if(/^[1234]$/.test(e.key))play(String(+e.key-1));
- else if((e.key===' '||e.key==='Enter')&&s.phase==='result'&&e.target.tagName!=='BUTTON'){
+ if(/^[12345]$/.test(e.key))play(String(+e.key-1));
+ else if((e.key===' '||e.key==='Enter')&&(s.phase==='result'||s.phase==='recap'||(s.phase==='choice'&&scenes[s.node](s).next))&&e.target.tagName!=='BUTTON'){
   e.preventDefault();play('next');
  }
 });

@@ -30,7 +30,7 @@ const RPG = (() => {
     const hero = heroById(id);
     return {
       hero: id, node: id, hp: hero.maxHp, san: hero.maxSan, items: [equipment[id]],
-      flags: {}, relations: {}, log: [], phase: "choice", ending: null
+      flags: {}, relations: {}, chapters: [], log: [], phase: "choice", ending: null
     };
   }
 
@@ -75,7 +75,7 @@ const RPG = (() => {
     // Zapamiętujemy faktyczne zmiany, m.in. leczenie ograniczone maksimum postaci.
     s.log.push({
       node: s.node, title: scene.title, text: scene.text, choice: choice.label,
-      result: out.text, next: out.next, hp: hp - s.hp, san: san - s.san,
+      village: out.village, self: out.self, result: out.text, next: out.next, hp: hp - s.hp, san: san - s.san,
       added: [...items].filter(item => !s.items.includes(item)),
       removed: s.items.filter(item => !items.has(item)), relations, check
     });
@@ -92,11 +92,22 @@ const RPG = (() => {
   }
 
   function advance(s) {
-    if (s.phase !== "result") return;
-    const next = s.log[s.log.length - 1].next;
+    if (s.phase === "end") return;
+    if (s.phase === "recap") {
+      s.node = s.pending;
+      delete s.pending;
+      s.phase = "choice";
+      return;
+    }
+    const next = s.phase === "result" ? s.log.at(-1).next : scenes[s.node](s).next;
+    if (!next) return;
     if (!s.ending && next.startsWith("end:")) s.ending = next.slice(4);
     if (s.ending) {
       s.phase = "end";
+    } else if (chapter(next) !== chapter(s.node)) {
+      s.chapters.push(recapFor(s));
+      s.pending = next;
+      s.phase = "recap";
     } else {
       s.node = next;
       s.phase = "choice";
