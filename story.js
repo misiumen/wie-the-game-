@@ -2,9 +2,9 @@
 const captions=['Sołtys Józwa','Babka Rozalia','Hanka z kuźni','Proboszcz Leon','Pod ziemią','Mały Franek','Bolek Bimbrownik','Kapitan Wrona','Antoni Lis','Jadwiga Kłos','Stach Biel','Jądro mecha','Rozstaje','Izba tkaczek','Żelazny kroczak','Wilcze Doły','Helena Wyrzykowa','Jan Wyrzyk','Człowiek w kapturze','List','Kolejka','Na Bielu','Wilcze Doły','Stacja nasłuchu'];
 const portraits={priest:8,milk:9,tramp:10};
 const bios={
- priest:'Dopiero co po święceniach. Zna łacinę, świetnie przemawia i po raz pierwszy w życiu widzi wieś z bliska.',
- milk:'Od świtu roznosi mleko. Sama dźwiga dwie pełne bańki. Gdy mówi, co myśli, chłopi spuszczają wzrok.',
- tramp:'Nocuje po stodołach. Wyciąga miedź z wraków, a zęby z padłych bestii. Zarobek przelicza na półkwaterki.'
+ priest:'W seminarium chwalili go za kazania. Tuż po święceniach trafił do Wilczych Dołów, gdzie już w pierwszą niedzielę pół wsi chce wiedzieć, po czyjej stanie stronie.',
+ milk:'Nim woźnica skończy narzekać, że znowu mu za ciężko, Jadwiga zdąży sama załadować obie bańki. Od lat wozi do miasta mleko od kilku gospodyń.',
+ tramp:'Z tego, co inni zostawią we wraku, Stach jeszcze wyciągnie dość miedzi na pół kwarty. Jak się trafi padła bestia, za same kły może przeżyć tydzień.'
 };
 const shortBio={
  priest:'Nowy w parafii. Włada słowem i łaciną.',
@@ -37,13 +37,13 @@ function recapFor(s){
  const prev=s.chapters.at(-1),h=RPG.heroes.find(h=>h.id===s.hero);
  const theme=[
  {priest:'Z Nowogrodu trafiasz na pierwszą parafię w sam środek sporu o drogę do rzeki.',milk:'Szukając przyczyny, dla której piekarz zwraca mleko, trafiasz z Heleną na pastwisko przy wraku.',tramp:'Dług u Bolka zmusza cię do wyprawy po złom nad Narew.'}[s.hero],
- 'Przy wytyczaniu nowych granic pól spod darni wychodzą wojskowe przewody. W czwartek wieczorem Janek przepada w drodze na targ w Łomży.',
- 'Po powrocie samotnej klaczy Helena dostaje trzy listy od męża, który nigdy nie umiał pisać. '+{priest:'Trop spod przepustu prowadzi do wraku na Bielu.',milk:'Szlak przez pastwisko kończy się przy siódemce na Bielu.',tramp:'Ślady po wozie prowadzą pod siódemkę na Bielu.'}[s.hero],
- 'W pancerzu siódemki znajdujesz aparat, który drukuje słowa Janka. Każdy list kosztował kogoś we wsi jedno wspomnienie.',
- 'Znasz już drogę do komory przez starą studnię na Bielu. Telegrafista chce odzyskać syna, kaprala Wiktora, który zginął tu przed siedmiu laty.',
+ 'Pod dawnymi miedzami ludzie znajdują wojskowe przewody. W czwartek wieczorem Janek przepada w drodze na targ w Łomży.',
+ 'Do domu wraca sama kasztanka. Potem Helena dostaje trzy listy od męża, choć Janek od zawsze podpisywał się krzyżykiem. '+{priest:'Trop spod przepustu prowadzi do wraku na Bielu.',milk:'Szlak przez pastwisko kończy się przy siódemce na Bielu.',tramp:'Ślady po wozie prowadzą pod siódemkę na Bielu.'}[s.hero],
+ 'W kabinie siódemki spod wałka wysuwa się kolejny list do Heleny. Janek prosi o zapałki. Człowiek, który nosił listy, chce przemycić miedzianą nić do krosna Rozalii.',
+ 'Wejście do komory jest w starej studni na Bielu. Telegrafista wciąż czeka na syna, kaprala Wiktora, który służył tu przed siedmiu laty.',
  s.flags.saved?'Z zalanej komory udało się wydobyć żywego Janka.':'Po nocy spędzonej przy starej studni ludzie wracają do wsi bez Janka.'
  ][n];
- if(n===0&&s.flags.prPromise)self.unshift('Franek powierzył ci sekret dotyczący nauki czytania.');
+ if(n===0&&s.flags.prPromise)self.unshift('Franek ma kogoś starszego do nauki czytania. Ma twoje słowo, że zostanie to między wami.');
  if(n===1&&s.flags.survey)self.push('Zachowujesz odpis mapy nowych gruntów.');
  if(n===2&&s.flags.postCart)self.push('Helena będzie czekać z furmanką pod lasem.');
  if(n===2&&s.flags.postCall)self.push('Znasz już rodzinny sygnał Wyrzyków.');

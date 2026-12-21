@@ -36,7 +36,7 @@ function select(index,scroll=true){
  selected=(index+3)%3;
  [...panel.children].forEach((el,i)=>el.setAttribute('aria-pressed',String(i===selected)));
  $('dots').innerHTML=RPG.heroes.map((h,i)=>'<span class="'+(i===selected?'lit':'')+'"></span>').join('');
- $('start').ariaLabel='Rozpocznij grę – '+RPG.heroes[selected].name;
+ $('start').ariaLabel='Rozpocznij grę - '+RPG.heroes[selected].name;
  if(narrow.matches&&scroll){
   const el=panel.children[selected];
   panel.scrollTo({left:el.offsetLeft-panel.offsetLeft+(el.offsetWidth-panel.clientWidth)/2,behavior:'instant'});
