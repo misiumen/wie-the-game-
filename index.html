@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#091517">
+<title>Wilcze Doły — wiejska gra decyzji</title>
+<link rel="icon" href="assets/0.webp">
+<link rel="preload" href="assets/pole.webp" as="image">
+<link rel="stylesheet" href="style.css">
+<script defer src="story.js"></script>
+<script defer src="game.js"></script>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="heart" viewBox="0 0 42 42">
+<path fill="currentColor" d="M21 37 5 21C-5 9 10-2 21 10 32-2 47 9 37 21Z"/>
+<path stroke="#51241f" fill="none" stroke-width="1.5" d="M6 17c0-7 6-10 11-6M13 25l9 8 12-13m-13 9 10-10m-9 5 8-8"/>
+</symbol>
+<symbol id="money" viewBox="0 0 42 42">
+<g fill="currentColor" stroke="#382718" stroke-width="1.5">
+<path d="M3 16v15c0 6 24 6 24 0V16"/><ellipse cx="15" cy="16" rx="12" ry="5"/>
+<path d="M3 21c0 6 24 6 24 0M3 26c0 6 24 6 24 0M6 19v13m4-11v13m5-13v13" fill="none"/>
+<circle cx="27" cy="15" r="13"/><circle fill="none" cx="27" cy="15" r="10"/><path d="m27 8 4 7-4 7-4-7z" fill="#624123"/>
+</g></symbol>
+<symbol id="people" viewBox="0 0 42 42">
+<g fill="currentColor"><circle cx="8" cy="16" r="5"/><circle cx="34" cy="16" r="5"/><path d="M0 32q0-15 13-9l16 1q12-7 13 8Z"/>
+<g stroke="#142326" stroke-width="2"><circle cx="21" cy="12" r="8"/><path d="M8 36v-4c0-16 26-16 26 0v4z"/></g></g><path d="m16 22 5 8 5-8" fill="#132526"/></symbol>
+<symbol id="eye" viewBox="0 0 42 42">
+<g fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 21q19-22 38 0-19 22-38 0Z"/><path d="M21 6V0m-9 8L9 3M5 13 1 9m29-1 3-5m4 10 4-4M21 36v6m-9-8-3 5m21-5 3 5"/></g>
+<circle fill="currentColor" cx="21" cy="21" r="9"/><circle fill="#112427" cx="21" cy="21" r="5"/><circle fill="currentColor" cx="23" cy="19" r="1.8"/></symbol>
+<symbol id="book" viewBox="0 0 32 32"><path d="M2 6q8-3 14 2 6-5 14-2v20q-8-3-14 1-6-4-14-1zm14 2v19M6 11q3-1 6 1m-6 4q3-1 6 1m8-5q3-2 6-1m-6 6q3-2 6-1"/></symbol>
+<symbol id="off" viewBox="0 0 32 32"><path d="M3 12h6l7-6v20l-7-6H3zM22 13l7 7m-7 0 7-7"/></symbol>
+<symbol id="on" viewBox="0 0 32 32"><path d="M3 12h6l7-6v20l-7-6H3zM21 11q5 5 0 10m4-14q9 9 0 18"/></symbol>
+<symbol id="menu" viewBox="0 0 32 32"><path d="M4 8h24M4 16h24M4 24h24"/></symbol>
+<symbol id="cross" viewBox="0 0 32 32"><path d="M6 6l20 20M6 26 26 6"/></symbol>
+<symbol id="lamp" viewBox="0 0 36 36"><path d="M13 9C10-1 26-1 23 9M9 13l4-4h10l4 4zM11 13l-2 14h18l-2-14M9 27l-2 5h22l-2-5M9 17C3 20 4 26 9 28m18-11q8 6 0 11M6 12 3 9m27 3 3-3"/><path fill="currentColor" d="M17 25q-4-1 1-9 6 10-1 9Z"/></symbol>
+<symbol id="lock" viewBox="0 0 36 36"><path d="M8 14h20v17H8zM11 14V9a7 7 0 0 1 14 0v5m-11 0V9a4 4 0 0 1 8 0v5M5 17h3m20 0h3M5 28h3m20 0h3"/><circle cx="18" cy="21" r="1.7" fill="currentColor"/><path d="M18 22v4"/></symbol>
+<symbol id="star" viewBox="0 0 32 32"><path d="m16 1 3 12 12 3-12 3-3 12-3-12-12-3 12-3Z" fill="currentColor" stroke="none"/><path d="M6 6l5 5m10 10 5 5M6 26l5-5m10-10 5-5"/></symbol>
+<symbol id="leaf" viewBox="0 0 100 24"><g fill="currentColor"><path d="M0 12Q58 9 95 12L55 13Z"/><path d="M77 12Q62 12 58 2Q68 3 77 12M61 12Q49 12 44 5Q55 6 61 12M49 12Q34 12 31 8Q39 7 49 12M77 12Q62 12 58 22Q68 21 77 12M61 12Q49 12 44 19Q55 18 61 12M49 12Q34 12 31 16Q39 17 49 12M80 12l6-4 6 4-6 4Z"/></g></symbol>
+</defs></svg>
+<div class="land"></div><div class="veil"></div><div id="sparks"></div>
+<div class="screen">
+<header>
+<button id="profile" aria-label="Twój życiorys"></button>
+<button id="meters" aria-label="Stan postaci i zasady gry"></button>
+<nav>
+<button id="journal" aria-label="Dziennik"><svg><use href="#book"/></svg><span>Dziennik</span></button>
+<button id="audio" aria-label="Włącz dźwięk"></button>
+<button id="settings" aria-label="Menu gry"><svg><use href="#menu"/></svg></button>
+</nav>
+</header>
+<main>
+<div class="when"><i></i><div id="day"></div><i></i></div>
+<article id="scene">
+<div id="card">
+<div class="trim"><img id="face" alt="" draggable="false"></div>
+<svg class="frame" viewBox="0 0 300 340" fill="none">
+<defs>
+<g id="sprig" fill="#ddb472" stroke="#120f09" stroke-width=".6">
+<path d="M38 322Q-1 283 16 195Q3 275 43 320Z"/>
+<defs><path id="grain" d="M0 0Q-16-9-14-27Q-3-20 0 0"/></defs>
+<use href="#grain" x="30" y="309" transform="rotate(-27 30 309)"/>
+<use href="#grain" x="21" y="292" transform="rotate(-20 21 292)"/>
+<use href="#grain" x="16" y="274" transform="rotate(-8 16 274)"/>
+<use href="#grain" x="13" y="254"/><use href="#grain" x="13" y="234" transform="rotate(12 13 234)"/>
+<use href="#grain" x="14" y="215" transform="rotate(34 14 215)"/>
+<use href="#grain" x="31" y="309" transform="rotate(35 31 309)"/>
+<use href="#grain" x="23" y="294" transform="rotate(45 23 294)"/>
+<use href="#grain" x="16" y="273" transform="rotate(48 16 273)"/>
+<use href="#grain" x="13" y="253" transform="rotate(54 13 253)"/>
+<use href="#grain" x="13" y="233" transform="rotate(58 13 233)"/>
+</g>
+<g id="corner" stroke="#e8c180" stroke-width="1.4"><path d="M24 274v21q19 1 20 20h30M24 277q8 28 40 38"/><path d="m28 306 6 8-13 6z" fill="#d6aa67"/></g>
+</defs>
+<use href="#sprig"/><use href="#sprig" transform="translate(300 0) scale(-1 1)"/>
+<use href="#corner"/><use href="#corner" transform="translate(300 0) scale(-1 1)"/>
+<path d="m120 317 30 14 30-14" fill="#111a19" stroke="#dfb473"/><path d="m141 318 9 7 9-7" fill="#dfb473"/>
+<g transform="translate(150 17)" stroke="#e7bc70">
+<path d="m-40 9 29-8 11-16L11 1l29 8-27-1-13 15L-13 8Z" fill="#0c1a1b"/>
+<path d="M-21 4H21M0-10V16M-8-4 8 11M-8 11 8-4"/><path fill="#f3d291" d="M0-7 4 3 0 13-4 3Z"/>
+</g>
+</svg>
+</div>
+<h1><svg><use href="#leaf"/></svg><span id="speaker"></span><svg><use href="#leaf"/></svg></h1>
+<div id="speech" aria-live="polite"></div>
+<div id="choices"></div>
+</article>
+</main>
+<footer><span></span><svg viewBox="0 0 110 34" fill="currentColor"><path d="M1 26h108L77 28H33zM21 26V15l9-7 9 7v11h-7v-7h-4v7zm-4-10L30 5l13 11-13-8zM47 26V12l6-4v-5h2v5l6 4v14h-5V15h-4v11zM65 26v-8l9-7 10 7v8h-8v-6h-4v6zM87 26l7-17 7 17zM7 26l5-12 5 12z"/></svg>Wilcze Doły<span></span></footer>
+</div>
+<dialog id="modal" aria-labelledby="modalHeading"><button id="close" aria-label="Zamknij"><svg><use href="#cross"/></svg></button><div id="content"></div></dialog>
+</body></html>
