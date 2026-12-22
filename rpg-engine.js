@@ -285,7 +285,7 @@ const RPG = (() => {
 
     // Zapamiętujemy faktyczne zmiany, m.in. leczenie ograniczone maksimum postaci.
     s.log.push({
-      node: s.node, face:scene.face, title: scene.title, text: scene.text, choice: choice.label,
+      node: s.node, face:out.face??scene.face, title: scene.title, text: scene.text, choice: choice.label,
       cost, when, money, held, remitted:out.remitted, round:out.round, stake:out.stake||0, debt:out.debt||0, stats:out.stats||{},
       account:out.remitted?"Bronisława":held?"Dom":out.stake||out.round?"Furmani":out.debt?({bolek:"Bolek",kulesza:"Kulesza",walek:"Walek"})[creditor]:out.account,
       voices: scene.voices, reply: out.voices, speaker: s.flags.impostor?36:portraits[s.hero],

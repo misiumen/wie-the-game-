@@ -9,7 +9,17 @@ button:active{transform:translateY(2px)}
 button svg,dialog svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
 svg{display:block;pointer-events:none}
 .land,.veil,#sparks{position:fixed;inset:0;pointer-events:none}
-.land{background:#0d2025 url(assets/pole.webp) center/100% 100% no-repeat}
+body{--view:url(assets/pole.webp)}
+body:not(.picking){--view:url(assets/dzien.jpg)}
+body[data-light="night"]{--view:url(assets/noc.jpg)}
+.land{background:#0d2025 var(--view) center/100% 100% no-repeat}
+body:not(.picking) .land{background-size:cover;filter:brightness(.63)}
+body[data-light="night"] .land{filter:brightness(.85)}
+body[data-light="night"] #face.outdoor{filter:brightness(.58) saturate(.65) hue-rotate(165deg)}
+body[data-light="dawn"] .land{filter:brightness(.52) saturate(.72)}
+body[data-light="dusk"] .land{filter:brightness(.46) sepia(.32)}
+body:not(.picking):has(#scene:not([hidden]) #face.wreck) .land{opacity:.25}
+.entry .mini{display:inline-block;width:1.75em;vertical-align:middle}
 .veil{background:linear-gradient(#041014cc,transparent 28%,transparent 51%,#041013bc 70%,#040c0ff7 100%),radial-gradient(ellipse 42% 60% at 50% 70%,#030e11f7 0%,#051316ba 43%,transparent 95%)}
 #sparks{overflow:hidden}
 #sparks b{background:#ffcc7c;border-radius:100%;position:absolute;box-shadow:0 0 7px 2px #ffa72b66;animation:drift 9s infinite linear;opacity:0}
@@ -42,6 +52,7 @@ main{width:100%;display:flex;flex-direction:column;flex:1;justify-content:center
 .trim:after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1.5px #ffd78c,inset 0 0 25px 6px #0006}
 #face,.mini{display:block;background:center/cover no-repeat;pointer-events:none}
 #face{position:absolute;height:100%;aspect-ratio:1;left:50%;transform:translateX(-50%)}
+#face[data-face="74"]{left:43%}
 .frame{width:100%;height:100%;position:absolute;inset:0;overflow:visible}
 .enter{animation:appear .38s ease-out}
 @keyframes appear{from{opacity:.1;transform:translateY(-7px)}}
@@ -58,7 +69,7 @@ h1 svg{color:var(--gold);width:clamp(68px,7vw,115px);height:28px;filter:drop-sha
 .action:hover,.action:focus-visible,.action.selected{--outline:#ffe3a3;color:#ffedc5;transform:translateY(-2px)}
 footer{color:#cfa96d;opacity:.88;gap:12px;padding-bottom:max(18px,3svh);font-size:.875rem;letter-spacing:.23em}
 footer span{width:55px;opacity:.8}footer svg{width:58px;height:26px}
-dialog{background:linear-gradient(#122428fa,#081417),url(assets/pole.webp) center/cover;color:var(--cream);width:min(92vw,570px);max-height:88svh;border:1px solid var(--gold);padding:38px;box-shadow:0 15px 70px #000,inset 0 0 0 5px #081517,inset 0 0 0 6px #af894955;text-align:center;overscroll-behavior:contain;scrollbar-color:#b4996b #0c1719;scrollbar-width:thin}
+dialog{background:linear-gradient(#122428fa,#081417),var(--view) center/cover;color:var(--cream);width:min(92vw,570px);max-height:88svh;border:1px solid var(--gold);padding:38px;box-shadow:0 15px 70px #000,inset 0 0 0 5px #081517,inset 0 0 0 6px #af894955;text-align:center;overscroll-behavior:contain;scrollbar-color:#b4996b #0c1719;scrollbar-width:thin}
 dialog::backdrop{background:#010a0dd9;backdrop-filter:blur(5px)}
 body:has(dialog[open]){overflow:hidden}
 #close{position:absolute;right:16px;top:12px}
@@ -286,7 +297,7 @@ dialog .item{color:#f6dfa9}
  .map #choices .num{padding-right:7px;font-size:1rem}
 }
 #recap{width:min(94vw,940px);text-align:center}
-.record{background:linear-gradient(115deg,#102426f7,#081517fc),url(assets/pole.webp) center/cover;border:1px solid #cba367;outline:1px solid #b992594f;outline-offset:-7px;box-shadow:0 12px 40px #010507b5;padding:30px clamp(23px,3vw,49px) 25px;color:#ffefd6;font-size:clamp(17px,2svh,20px);line-height:1.42;text-wrap:pretty}
+.record{background:linear-gradient(115deg,#102426f7,#081517fc),var(--view) center/cover;border:1px solid #cba367;outline:1px solid #b992594f;outline-offset:-7px;box-shadow:0 12px 40px #010507b5;padding:30px clamp(23px,3vw,49px) 25px;color:#ffefd6;font-size:clamp(17px,2svh,20px);line-height:1.42;text-wrap:pretty}
 .record p{margin:10px 0}
 .theme{max-width:680px;margin:0 auto 20px;font-style:italic}
 .columns{display:grid;grid-template-columns:1fr 1fr;text-align:left;border-block:1px solid #d5ab6959;padding:20px 0}

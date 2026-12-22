@@ -382,7 +382,7 @@ function lastNight(s){
  'Janek wchodzi na pomost i odbiera od przewoźnika długi hak. Kiedy pochyla się nad wodą, spod desek uderza w oczy białe światło.';
  const anchored=f.ropeJan||owns(s,'Lina');
  const prepared=f.lightJan&&(f.warning||f.files||f.marshVoice||f.diaryRead||f.cacheFound);
- return {title:'Przeładunek torfu',face:21,...D(toBank,
+ return {title:'Przeładunek torfu',face:76,...D(toBank,
  f.lightJan?'Na wozie pali się twoja latarnia. W jej świetle na rękawie przewoźnika widać czerwoną jaskółkę.':'Kasztanka cofa się, a koło wozu zapada w grząski brzeg.'),
  choices:[
   prepared&&act(s,'signal',f.retreat?'Oświetlę obu mężczyzn. „Janku, za tobą!”':'Zaświecę pod pomost. Poszukam drugiego końca przewodu.',D(
@@ -410,8 +410,27 @@ function lastNight(s){
    {cost:s.left,flags:['alert'],self:'Pamiętasz, w którym miejscu stał Janek. Do rana Józwa i jego ludzie przeszukali obie strony pomostu.'})
  ].filter(Boolean)};
 }
+function placeFace(id,d,p){
+ if(p===3){
+  if(id==='kosciol')return 51;
+  if(['plebania','rozalia','bolek','kuznia','klos','warsztat','wyrzyk','magazyn'].includes(id))return 69;
+ }
+ if(id==='toska'&&d===16)return 67;
+ if(id==='magazyn'&&(d>18||d===18&&p>0))return 68;
+ return places[id][1];
+}
+// Starsze zapisy między wyborem a „Dalej” mają obraz sprzed zmiany ilustracji.
+function resultFace(l){
+ if(l.face>=50)return l.face;
+ if(l.title==='Przeładunek torfu')return 76;
+ if(places[l.node])return placeFace(l.node,l.day,l.period);
+ if(l.node==='prNight'&&l.next==='prTower')return 60;
+ return ({prWalk:52,prWreck:52,prHill:52,prChurchHistory:60,prGraves:65,prNightGraves:65})[l.topic]
+  ??sceneFaces[l.node]??l.face;
+}
 function villageScene(s,id){
- const [title,face,base]=places[id],d=s.day,p=s.period,f=s.flags;
+ const [title,,base]=places[id],d=s.day,p=s.period,f=s.flags;
+ const face=placeFace(id,d,p);
  if(d===20&&p===3&&f.witness)return lastNight(s);
  const night=p===3,dusk=p===2,final=d===20&&night;
  const janAway=d===17&&p<2||d===18&&p>0||d===16&&p===1||final;
@@ -419,7 +438,9 @@ function villageScene(s,id){
  const atFair=id==='plac'&&d===16&&p===1;
  let description=base;
  if(id==='plac')description='Na tablicy pod wierzbą ktoś przybił do ogłoszenia o nowych miedzach dwie podeszwy, które zdarł, chodząc w tej samej sprawie do gminy.';
- if(id==='magazyn'&&(d>18||d===18&&p>0))description='Wozy mierniczych odjechały po obiedzie. Plany zostały w stodole do podpisu sołtysa.';
+ if(id==='magazyn'&&(d>18||d===18&&p>0)){
+  description='Wozy mierniczych odjechały po obiedzie. Plany zostały w stodole do podpisu sołtysa.';
+ }
  if(id==='wyrzyk'){
   if(janAway)description=final?'Franek śpi na ławie w kożuchu ojca. Gdy w sieni skrzypi deska, przez sen chwyta obiema rękami za kołnierz.':
    ['Franek i jego ojciec są jeszcze przy wadze. Helena próbuje zagrodzić wejście na podwórze drabiną. Janek zabrał jej furtkę, żeby mieć na czym postawić wagę.',f.phone?'Franek przyniósł zza stodoły koniec grubego drutu. Czeka na ciebie z puszką w dłoni.':'Janek poszedł do kuźni. Franek od śniadania szuka pustych puszek.',p===1?'Michał zabrał Janka do olszyny. Obaj obiecali wrócić przed wieczorem.':'Helena odgrzewa mężowi kolację. Poszedł po tytoń do Bolka, a siedzi już drugą godzinę.'][d-16];
@@ -429,7 +450,9 @@ function villageScene(s,id){
  }
  if(id==='rozalia'&&d===17&&!f.axle)description=p===0?'Na zakręcie za sadem wóz ojca Aleksego stoi w poprzek przejazdu. Koń zaplątał się w postronki. Z drzwi przechylonego ustępu sterczy złamany koniec dyszla. Rozalia, jeszcze w koszuli, usiłuje zajrzeć do środka.':'Po porannej kraksie został na płocie kawałek brzozowego dyszla. Ktoś postawił wychodek na nogi i podparł go żerdzią.';
  if(id==='toska'){
-  if(d===16)description='U drzwi wisi kłódka. Sąsiadka zza płotu pokazuje na Łomżę, a potem, na migi, na jutrzejszy ranek.';
+  if(d===16){
+   description=night?'Po drugiej stronie drzwi nikt się nie poruszył. W oknach od drogi też ciemno.':'Pukasz drugi raz, tym razem tak mocno, że aż zadrżała szybka w oknie. W izbie wciąż cicho. Sąsiadka zza płotu woła, że Tośka wróci z Łomży dopiero jutro z rana.';
+  }
   else if(f.zWatch)description='Mała w grubym swetrze przysiadła na łóżku. Skrzętnie zawija lalkę w kożuch, którym Tośka cię okryła podczas czuwania.';
   else if(f.zQuestion)description=f.zAway?'Dziewczynka trzyma w zębach koniec sznura korali po matce. Tośka ostrożnie wyjmuje jej go z buzi.':'Na ganku stoi łóżko. Mała ściąga koszulę pod brodą i patrzy, czy matka pozwoli jej jeszcze zostać na dworze.';
   else description='Z sieni wysuwa się róg pierzyny. Ktoś po drugiej stronie progu mocuje się z klamką.';
@@ -640,6 +663,10 @@ captions.push('Michał','Pop z sąsiedniej parafii');
 captions.push('Walenty','Feliks Rudzki','Józefa','Tośka','Janina Kłos','Józek Kłos','Władek','Sawicki','Kazik','Pawluk','Towarzysz z Łomży','Woźnica','Chochlik');
 captions.push('Franciszek Kulesza','Seweryn','Walek Drozd');
 captions.push('Michalina','Bronisława','Kostek','Handlarz drobiem','Matka z dzieckiem','Weteran','Podróżny ze skrzynką','Kasjerka');
+captions.push('Pod gruszą','Od kościoła do rzeki','Klęcznik','Pod Złotym Jeleniem','Przy kartach','Pod schodami',
+ 'Wagon kolejki','Przed stacją','Rozstaje','Okno nad sadem','Dzwonnica','Pod wierzbą','Studnia','Stara mleczarnia',
+ 'Kuźnia','Cmentarz','Stary wiatrak','Dom Tośki','Stodoła mierniczych','Przy furtce','Nad Narwią','Szkielet Niemca',
+ 'Kwoka','Przystań','Grobla na Biel','Olszyna','Przeładunek torfu','Towarzysz z Łomży');
 const portraits={priest:8,milk:9,tramp:10};
 const bios={
  priest:'W seminarium chwalili go za kazania. W piątek przed wyjazdem na pierwszą parafię dostał list z domu. Rodzice wciąż są winni pieniądze doktorowi, który leczył ojcu nogę.',
@@ -656,7 +683,7 @@ const dates=['14–16 października','16–21 października'];
 const routeNames={army:'Tajemnica wojskowa',smug:'Na zeszyt',folk:'Odczynianie',keep:'Kołysanka',break:'Pod młotem'};
 const route=s=>Object.keys(routeNames).find(r=>s.flags[r]);
 const owns=(s,item)=>s.items.includes(item);
-const scenes=Object.create(null), chaptersById=Object.create(null);
+const scenes=Object.create(null), chaptersById=Object.create(null), sceneFaces=Object.create(null);
 const chapter=id=>chaptersById[id];
 // Najwcześniejszy czas wejścia do scen, między którymi opowieść pomija część dnia.
 const sceneTime={
@@ -756,6 +783,7 @@ const passage=value=>value?.voices?value:{text:value};
 function S(id,n,face,title,text,last){
  if(scenes[id])throw Error('Powtórzona scena '+id);
  chaptersById[id]=n;
+ sceneFaces[id]=face;
  scenes[id]=s=>{
   const continuation=typeof last==='function'?last(s):last;
   const read=typeof continuation==='string';
@@ -993,18 +1021,18 @@ function defineParish(){
    'Pod głowę podsuwasz sobie zwinięty płaszcz. Budzisz się, gdy na parapecie gołąb próbuje wyciągnąć źdźbło z tynku. Z dołu dobiega skrzypienie wahadła.'
   ],{hp:1,san:1})
  ],sat(19,30))]);
- S('prExplore',0,15,'Od kościoła do rzeki',s=>D(
-  'Od furtki rozchodzą się dwie wydeptane ścieżki. Jedna prowadzi pod mur kościoła, druga przez sad na drogę do wsi. Stamtąd dobiega uderzenie młotka i po chwili drugie, znacznie cichsze.',
+ S('prExplore',0,51,'Od kościoła do rzeki',s=>D(
+  'Od furtki rozchodzą się dwie wydeptane ścieżki. Jedna biegnie wzdłuż kamiennego murku przy kościele, druga przez sad na drogę do wsi. Stamtąd dobiega uderzenie młotka i po chwili drugie, znacznie cichsze.',
   s.flags.prForge?'Pod kuźnią Hanka wywiesiła na drzwiach fartuch. Po drugiej stronie drogi sklepikarz zabiera z wystawy ostatni bochenek.':null,
   s.time>=supper?'Z plebanii dochodzi nawoływanie Józefy. Przez otwarte okna widać już zapalone lampy.':null
  ),s=>{
   const f=s.flags;
   return [toHouse,...deadline(s,[
    doOnce(s,'prChurchHistory','Obejrzę kościół i napisy przy schodach na wieżę.',35,[
-    'Pod schodami ktoś wypisał na tynku trzy imiona i wagę każdego z dzwonów. Przy najcięższym, Janie, inną ręką dopisano „pękł w sierpniu piętnastego”.',
+    'Pod schodami ktoś wypisał na desce trzy imiona i wagę każdego z dzwonów. Przy najcięższym, Janie, inną ręką dopisano „pękł w sierpniu piętnastego”.',
     f.prStove?'Na dwóch cegłach leży żelazne serce, za którego zdjęcie zapłacono kowalowi w dziewiętnastym roku.':'Obok balustrady, na dwóch cegłach, leży żelazne serce zdjęte z Jana.',
     'Pociągasz za klamkę. Od środka na drzwi naciska ciężar drewnianych schodków. Wystarczy je lekko unieść ramieniem.'
-   ]),
+   ],{face:60}),
    doOnce(s,'prSacristy',f.prLinen?'Otworzę zakrystię kluczem Józefy.':'Poczekam, aż kościelny otworzy zakrystię.',f.prLinen?10:50,[
     'W szufladzie pod ornatami znajdujesz jutrzejsze ogłoszenia. Na końcu, ołówkiem, Leon dopisał prośbę o oddawanie wojskowego złomu z dala od kościoła.',
     'Ktoś inny dopisał pod spodem „a gdzie?”.'
@@ -1041,7 +1069,7 @@ function defineParish(){
     'Przez pierwsze pół godziny nad wierzbami widać tylko czubek lufy. Dopiero gdy obchodzisz staw, dostrzegasz drugą i zardzewiały bok machiny.',
     'Na polu pod nią dwaj ludzie ładują brukiew. Co kilka kroków jeden z nich wchodzi po kolana w brunatną wodę. Choć do wozu prościej po suchym, obaj obchodzą cień rzucony przez zgiętą nogę.',
     f.prForbidden?'Z drogi poznajesz tablicę z ostrzeżeniem. Z tej strony ktoś przymocował do niej budkę dla szpaków.':'Od strony wsi niesie się bicie zegara. Jeszcze długo po drodze słyszysz w butach chlupot wody.'
-   ],{san:-1})
+   ],{face:52,san:-1})
   ],sat(19,30))];
  });
 
@@ -1277,7 +1305,7 @@ function defineParish(){
   if(f.prConvoyHonest)return 'We śnie próbujesz rozwiązać drut przy plombie. Teraz głos woła już tylko ciebie. Leżysz chwilę z otwartymi oczami, zanim poznasz, że to Józefa krzyczy ze schodów.';
   if(f.prLied)return 'Przez sen powtarzasz sobie zdanie po zdaniu, co powiedziałeś za kratką. Rano masz wciąż na końcu języka pierwsze słowa drugiej wersji.';
  }
- S('prNight',0,19,'Okno nad sadem',s=>D(
+ S('prNight',0,59,'Okno nad sadem',s=>D(
   'Gdy zamykasz drzwi swojej izby, po podłodze idzie przeciąg. Przesuwasz świecę w głąb parapetu. W oknie, między odbiciem własnej twarzy a płomieniem, widać ścieżkę na cmentarz.',
   !s.flags.prLight?'Zza drzew przebija światło w oknie zakrystii. Ktoś tam chodzi z lampą, raz po raz przesłaniając ją sobą.':null,
   s.flags.prMidnight||s.flags.prChest?s.flags.prFourth?'Zegarek idzie już jak należy. Na północy obie wskazówki stały dość długo, żeby odliczyć kilkadziesiąt uderzeń serca.':
@@ -1293,7 +1321,7 @@ function defineParish(){
    f.prChurchHistory&&(f.prMidnight||f.prChest)&&s.time<sun(0)&&C('Wejdę na wieżę i zostanę tam do północy.','prTower',D(
     'Unosisz ramieniem drzwi. Zanim zapalisz świecę, obmacujesz każdy stopień. Przy ostatnim brakuje poręczy i ręka wpada po łokieć w gołębie gniazdo.',
     'Z wysoka widzisz niemal całe Wilcze Doły. Gdy gaśnie ostatnia lampa za młynem, wciąż jeszcze możesz odróżnić na tle nieba lufy Klęcznika.'
-   ),{cost:sun(0)-s.time+1,flags:['prFourth'],san:-1,self:'O północy na wieży słyszysz pod stopami głos czwartego dzwonu.'}),
+   ),{face:60,cost:sun(0)-s.time+1,flags:['prFourth'],san:-1,self:'O północy na wieży słyszysz pod stopami głos czwartego dzwonu.'}),
    ...deadline(s,[
     doOnce(s,'prLight',f.prLinen?'Zajrzę do oświetlonej zakrystii przez boczne drzwi.':'Obejdę kościół i zajrzę przez okno zakrystii.',f.prLinen?20:40,[
      'Przy szafie z ornatami Józefa stoi na krześle z miotłą w ręce. Kiedy ostrzegawczo stukasz w szybę, miotła wylatuje jej z rąk.',
@@ -1309,7 +1337,7 @@ function defineParish(){
     doOnce(s,'prNightGraves','Obejdę cmentarz przy dzwonnicy, zanim położę się spać.',50,[
      'Na najbliższym grobie stoi jeszcze emaliowany dzbanek z wodą. Chryzantemy trzeba było przycisnąć kamieniem, żeby ich wiatr nie zabrał.',
      'Od rowu po drugiej stronie muru ciągnie się wzdłuż mogił pas zżółkłej trawy. Wychodzi spod dzwonnicy, przecina ścieżkę i znika w sadzie pod jabłonią pełną owoców.'
-    ]),
+    ],{face:65}),
     !f.prDrawer&&doOnce(s,'prNightDrawer',f.prLibrary?'Otworzę szufladę znalezionym kluczykiem.':'Wyjmę górne szuflady i od środka odkręcę zamek dolnej.',f.prLibrary?10:75,[
      'Na samym dnie leży pasek tapety. Od wewnętrznej strony nakreślono na nim schody dzwonnicy i podwójną kreską podkreślono godzinę.',
      '„O północy znów słyszałem Jana. Dwa razy wstałem w nocy otworzyć mu drzwi. Jutro wyjeżdżam. Jak można dwa razy jednej nocy zapomnieć, że się brata pochowało?”'
@@ -1322,7 +1350,7 @@ function defineParish(){
  });
  const leaveTower=C('Zejdę z wieży i wrócę na plebanię.','prNight',
   'Na półpiętrze musisz się zatrzymać, żeby rozetrzeć zgrabiałe dłonie. Na dole pies Józefy obwąchuje ci nogawki i odprowadza cię do samych schodów.',{cost:10});
- S('prTower',0,15,'Czwarty dzwon',s=>D(
+ S('prTower',0,60,'Czwarty dzwon',s=>D(
   'Najmniejszy dzwon masz na wyciągnięcie ręki. Kiedy słyszysz pierwszy ton, dotykasz go odruchowo. Spiż pod palcami jest zimny i zupełnie nieruchomy.',
   'Drugi głos poznajesz z drogi do wsi. Trzeci, niższy, urywa się chrapliwie po chwili. Przez szczelinę w boku Jana widać gołe ucho po wyjętym sercu.',
   'Czwarty odzywa się pod tobą. W szparach między deskami podskakuje ziarno, które gołębie naniosły tu latem.',
@@ -1334,7 +1362,7 @@ function defineParish(){
    'Nim zdążysz przyklęknąć, głos milknie. Pod deskami słychać już tylko skrobanie myszy. Wracasz po omacku do swojej izby.',{cost:25},'prNight'),
   leaveTower
  ]);
- S('prWire',0,15,'Pod belką','Po drugiej stronie deski widać metalowe ucho obejmy. Możesz do niego dosięgnąć, jeśli odsuniesz deskę od ściany.',s=>[
+ S('prWire',0,60,'Pod belką','Po drugiej stronie deski widać metalowe ucho obejmy. Możesz do niego dosięgnąć, jeśli odsuniesz deskę od ściany.',s=>[
   C('Uchylę deskę i poświecę w głąb.','prNight',D(
    'Pod belką biegnie przewód w drucianym oplocie. Co łokieć przytwierdzono go do muru żelaznym hakiem. Na ostatnim wisi blaszka z trzema literami.',
    s.flags.prMechanic?'Takimi literami Rosjanin z osmaloną brodą kazał ci oznaczać skrzynki. Przez chwilę masz w ustach smak słoniny, którą dostawałeś wtedy na śniadanie.':'Ktoś przewlekł przez dziurkę w blaszce kawałek wojskowej taśmy.',
@@ -1438,7 +1466,7 @@ function defineParish(){
    ],sum-1)
   ];
  });
- S('prSunday',0,15,'Po sumie',s=>D(
+ S('prSunday',0,61,'Po sumie',s=>D(
   s.flags.prStumbled?'Przepuszczasz ostatnich ludzi przez kruchtę. Na dworze jednak wciąż czeka na ciebie gromadka ciekawych.':
   'Przed kościołem ustąpić trzeba miejsca kobietom, które obsiadły schody, żeby pościągać odświętne trzewiki. Przez błoto do domu pójdą boso.',
   s.flags.prDenounce?'Spod wierzby patrzy na ciebie mężczyzna, który wyszedł w połowie kazania. Odważnik stawia na szalce tak mocno, że podrzuca drugą do góry.':
@@ -1502,27 +1530,27 @@ function act(s,key,label,reply,effects={},test=null,fail,failEffects={}){
  return c;
 }
 const places={
- plac:['Pod wierzbą',15,'Przed kościołem Józwa przybija do wierzby ogłoszenie o zebraniu. Wszedł w tym celu na kozioł i dopiero kiedy wóz odjeżdża, okazuje się, że nawet najwyższy z gospodarzy musi zadrzeć głowę, żeby odczytać drobny druk.'],
- kosciol:['Kościół',3,'Z poręczy chóru zwisa skrawek czarnej krepy. Przez szczelinę w drzwiach wieży widzisz kredowe kreski, którymi kościelny mierzy, jak daleko pękł mur.'],
+ plac:['Pod wierzbą',61,'Przed kościołem Józwa przybija do wierzby ogłoszenie o zebraniu. Wszedł w tym celu na kozioł i dopiero kiedy wóz odjeżdża, okazuje się, że nawet najwyższy z gospodarzy musi zadrzeć głowę, żeby odczytać drobny druk.'],
+ kosciol:['Kościół',3,'Z poręczy chóru zwisa skrawek czarnej krepy. Przez szczelinę w drzwiach wieży widzisz kredowe kreski, którymi kościelny mierzy, dokąd sięga pęknięcie w belce.'],
  plebania:['Plebania',28,'Pod oknem kuchni stoją trzy jednakowe pary zabłoconych butów. Józefa powsadzała w cholewy karteczki z nazwiskami właścicieli.'],
- cmentarz:['Cmentarz',22,'Kobiety przyniosły z domu stare łyżki i wybierają nimi mech spomiędzy liter na płytach. Za murem, gdzie leżą żołnierze, ktoś powiązał dwa patyki miedzianym drutem.'],
- studnia:['Studnia',15,'Wytarta dębowa cembrowina ugina się pod ciężarem wiader. Na wodzie pływa srebrzysty kożuszek, który rozpada się w oczka, gdy tylko zanurzysz palec.'],
+ cmentarz:['Cmentarz',65,'Kobiety przyniosły z domu stare łyżki i wybierają nimi mech spomiędzy liter na płytach. Za murem, gdzie leżą żołnierze, ktoś powiązał dwa patyki miedzianym drutem.'],
+ studnia:['Studnia',62,'Wytarta dębowa cembrowina ugina się pod ciężarem wiader. Na wodzie pływa srebrzysty kożuszek, który rozpada się w oczka, gdy tylko zanurzysz palec.'],
  toska:['U Tośki',29,'Z wnętrza chałupy dobiega kaszel dziecka. Na sznurze w sieni schną dziewczęce koszulki.'],
  rozalia:['Zagroda Rozalii',1,'Pod okapem suszą się pęki bylicy. Na progu stoi miska mleka, a na odwróconej do góry dnem balii śpi wyrośnięty, bury kocur.'],
  bolek:['Karczma Bolka',6,'Zasłony oddzielają szynk od mieszkania. Co i rusz przez szparę wysuwa się ręka, wymacuje na ladzie puste szklanki i znika. Za popielniczkę służy ciężka pokrywa z napisem w trzech językach.'],
- kuznia:['Kuźnia',2,'W drzwiach trzeba się schylić pod wiszącymi uprzężami. Na haku przy miechu wisi blaszane serce, którym Hanka zatyka dziurę w dachu, gdy zacina od rzeki.'],
+ kuznia:['Kuźnia',64,'W drzwiach trzeba się schylić pod wiszącymi uprzężami. Na haku przy miechu wisi blaszane serce, którym Hanka zatyka dziurę w dachu, gdy zacina od rzeki.'],
  klos:['Zagroda Kłosów',30,'Na podwórzu pachnie ciepłą śrutą. Koza włożyła łeb między sztachety i wyjada z koszyka liście kapusty. Na twój widok zaczyna szarpać płotem.'],
- mleczarnia:['Stara mleczarnia',13,'Od kiedy po mleko przyjeżdża wóz, stoją tu przeważnie puste bańki. Gdy poruszyć jedną, w pozostałych długo jeszcze drży blacha.'],
+ mleczarnia:['Stara mleczarnia',63,'Od kiedy po mleko przyjeżdża wóz, stoją tu przeważnie puste bańki. Gdy poruszyć jedną, w pozostałych długo jeszcze drży blacha.'],
  warsztat:['Warsztat Sawickiego',33,'Kołodziej równo zasypuje wiórami ścieżkę do małego domu za warsztatem. Na ganku od kilku jesieni stoi niedokończona kołyska.'],
  wyrzyk:['U Wyrzyków',16,'Pod dachem ganku schnie marchew na nasiona. Przez niskie okno widać kuchnię. Helena już dawno kazała Jankowi zdjąć znad pieca wojskową blachę, ale na razie wciąż suszy na niej grzyby.'],
  magazyn:['Stodoła mierniczych',27,'Przybite do wrót ogłoszenie zaprasza gospodarzy na wtorek przed południem. W szparze między deskami bieleją zwinięte w rulony plany.'],
- wiatrak:['Stary wiatrak',22,'Z wiatraka widać wszystkie strzechy aż po zakole Narwi. Od kilku lat ocalałe skrzydło wskazuje drogę do lasu.'],
- niemiec:['Szkielet Niemca',14,'Wojenny olbrzym stoi na skraju lasu. Przez ogołocone z pancerza żebra prześwieca niebo. Ktoś rozciągnął między nimi sznur i powiesił na nim dziecięce pończochy.'],
- olszyna:['Olszyna',12,'Pod olchami od szosy odchodzi stara droga do przeładunku torfu. Na rozjeżdżonych poboczach woda ma kolor mocnej herbaty.'],
- pastwisko:['Pod Klęcznikiem',14,'Z mgły sterczą przednie podpory Klęcznika. Kiedy gniada Pawluka przechodzi pod płytą pancerza, przez chwilę widać tylko czerwone denko czapki gospodarza. W miejscu, gdzie przygniotło małego Kuśmierczyka i dwie krowy, ktoś wetknął w ziemię świeże astry.'],
- kwoka:['Kwoka',14,'Spod blach rozprutego brzucha wystaje kilkanaście par cienkich nóżek. W świeżo rozkopanej ziemi pod nimi lśnią drobne opiłki.'],
- grobla:['Grobla na Biel',21,'Za ostatnim słupkiem droga tonie w bagnie. Po drugiej stronie mokradeł las urywa się na wysokości wielkiej białej siódemki. Z tej odległości zmieściłaby ci się pod paznokciem.'],
- przystan:['Przystań nad Narwią',21,'Rybacy wiążą łodzie do czarnej łapy Topielca. Kiedy z dna zaczynają iść bąble, ciągną za sznury i przesuwają łodzie o parę sążni w górę rzeki.']
+ wiatrak:['Stary wiatrak',66,'Z wiatraka widać wszystkie strzechy aż po zakole Narwi. Od kilku lat ocalałe skrzydło wskazuje drogę do lasu.'],
+ niemiec:['Szkielet Niemca',71,'Wojenny olbrzym stoi na skraju lasu. Przez ogołocone z pancerza żebra prześwieca niebo. Ktoś rozciągnął między nimi sznur i powiesił na nim dziecięce pończochy.'],
+ olszyna:['Olszyna',75,'Pod olchami od szosy odchodzi stara droga do przeładunku torfu. Na rozjeżdżonych poboczach woda ma kolor mocnej herbaty.'],
+ pastwisko:['Pod Klęcznikiem',52,'Z mgły sterczą przednie podpory Klęcznika. Kiedy gniada Pawluka przechodzi pod płytą pancerza, przez chwilę widać tylko czerwone denko czapki gospodarza. W miejscu, gdzie przygniotło małego Kuśmierczyka i dwie krowy, ktoś wetknął w ziemię świeże astry.'],
+ kwoka:['Kwoka',72,'Spod blach rozprutego brzucha wystaje kilkanaście par cienkich nóżek. W świeżo rozkopanej ziemi pod nimi lśnią drobne opiłki.'],
+ grobla:['Grobla na Biel',74,'Za ostatnim słupkiem droga tonie w bagnie. Po drugiej stronie mokradeł las urywa się na wysokości wielkiej białej siódemki. Z tej odległości zmieściłaby ci się pod paznokciem.'],
+ przystan:['Przystań nad Narwią',73,'Rybacy wiążą łodzie do czarnej łapy Topielca. Kiedy z dna zaczynają iść bąble, ciągną za sznury i przesuwają łodzie o parę sążni w górę rzeki.']
 };
 for(const id of Object.keys(places)){
  chaptersById[id]=1;
@@ -1570,7 +1598,7 @@ function localHint(s,id){
   magazyn:'Przez szparę w drzwiach dobiega chrapanie. Ktoś urządził sobie posłanie na sianie.'
  })[id];
 }
-S('mapa',1,22,'Drogi i obejścia',s=>D('Jesteś tu · '+places[s.origin][0],bulletin(s),
+S('mapa',1,51,'Drogi i obejścia',s=>D('Jesteś tu · '+places[s.origin][0],bulletin(s),
  s.flags.survey?'Na odpisie planu masz zaznaczone skróty. Wszędzie dojdziesz w godzinę.':'W obrębie wsi dojdziesz wszędzie w godzinę. Na wyprawę za wieś zwykle potrzebujesz dwóch godzin.'),
  s=>[go('Wrócę · '+places[s.origin][0],s.origin),...Object.entries(places).filter(([id])=>id!==s.origin).map(([id,[label]])=>{
   const c=act(s,null,label,'Docierasz na miejsce.',{travel:true,cost:60*travelCost(s,id)});

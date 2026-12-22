@@ -51,7 +51,7 @@ function innTable(s){
   !s.flags.prPlayed&&!e.cardsOver?'Od sąsiedniego stołu furman pokazuje ci wolne krzesło.':null
  );
 }
-S('priest',0,19,'Pod Złotym Jeleniem',innTable,s=>[
+S('priest',0,53,'Pod Złotym Jeleniem',innTable,s=>[
  go(s.letter.place==='pocket'?'Wyjmę list z kieszeni.':'Wrócę do listu.','prLetter'),
  go('Przeczytam jeszcze raz, co pisze matka.','prRead'),
  counterLink(s),
@@ -174,7 +174,7 @@ S('prMichalina',0,42,'Świadectwo',s=>!s.flags.prMichDraft?D(
 
 S('prLetter',0,19,'List do domu',letterPage,letterChoices);
 
-S('prCards',0,19,'Pod stołem',s=>D(
+S('prCards',0,54,'Pod stołem',s=>D(
  'Po pierwszym rozdaniu masz przed sobą swoją złotówkę i trzy dziesiątki wygranej. Za drugim masz na ręku trzy tuzy, a żaden z furmanów nie chce dołożyć do puli nawet miedziaka.',
  noticed(s,'prSignal',[4,17])?'W szkle kredensu widzisz odbicie młodego człowieka za twoimi plecami. Wyciąga do góry trzy palce. Furman naprzeciwko patrzy ponad twoim ramieniem i ledwie dostrzegalnie kiwa głową.':'Z tyłu ktoś zawadza ci łokciem o ramię. Gorąca herbata ścieka z brzegu stołu na spodnie.'
 ),s=>[
@@ -186,7 +186,7 @@ S('prCards',0,19,'Pod stołem',s=>D(
   'Król czerwienny wyślizguje ci się z palców. Nim zdążysz się odezwać, furman przygarnia pieniądze, a drugi uprzejmie odsuwa od stołu twoje krzesło.',{money:0,stake:-100,flags:['prLost']},'prAfterCards')
 ]);
 
-S('prAfterCards',0,19,'Przy furmanach',s=>D(
+S('prAfterCards',0,54,'Przy furmanach',s=>D(
  s.world.events.cardsOver?'Furmani zbierają się do drogi. Jeden z nich wynosi na rękach śpiącego chłopca.':s.flags.prWatched?'Furman tasuje karty pod stołem, tak nisko, że aż musi rozchylić kolana.':'Miejsce po tobie zajmuje człowiek, który dotąd stał za plecami rozdającego.',
  s.letter.place==='table'?'Z tej strony sali dobrze widzisz swój stolik. Spod kałamarza wystaje list od matki.':'Przez sukno sutanny czujesz pod palcami złożony list.'
 ),s=>[
@@ -475,7 +475,7 @@ function leaveForRoom(s,take){
   'Kiedy dochodzisz do bramy, Bronisława akurat ściąga z parapetu pierzynę. Przytrzymujesz jej okno, a ona wolną ręką podaje ci klucz.'
  ),{place:take?'pocket':'table',cost:10,flags:['prKey']});
 }
-S('prExit',0,19,'Przed wyjściem',s=>D(
+S('prExit',0,53,'Przed wyjściem',s=>D(
  certificateNote(s),
  s.letter.destroyed||s.letter.sealed?letterText(s):s.letter.place==='table'?'Zanim sięgniesz po płaszcz, spoglądasz na dwie kartki pod kałamarzem.':'Obie kartki masz już w kieszeni sutanny.',
  letterBalance(s),
@@ -543,10 +543,10 @@ S('prKostek',0,44,'Za kuchennymi drzwiami',D(
 ]);
 
 // Zachowane dla rozpoczętych zapisów sprzed przeniesienia spotkania na piętro.
-S('prBackRoom',0,36,'Za kuchnią',s=>D(
+S('prBackRoom',0,77,'Za kuchnią',s=>D(
  'W bramie wybucha awantura. Zanim gospodarz rozdzieli furmanów, przechodzisz przez sień na zaplecze. Chłopak, który zaglądał ci w karty, siedzi na schodku z mokrą ścierką przy ustach.',
  'Odchyla wargę. Na przednim zębie ma krew.',
- [36,'Niech ksiądz choć za ząb odda.']
+ [77,'Niech ksiądz choć za ząb odda.']
 ),s=>[
  C('Oddam mu wygraną. „Daj no, pokaż, który”.','priest',D(
   'Ząb, jak się okazuje, cały. Zanim wrócisz do sali, chłopak prosi, żebyś przytrzymał mu lusterko. Kiedy próbuje się w nim uśmiechnąć, warga znów pęka.'
@@ -562,17 +562,17 @@ function buyDrink(s,bill){
  const order=bill?'Zapłacę za obiad i pół kwarty.':'Kupię pół kwarty.'+(s.debts.kulesza?' Za obiad zostanę winien.':'');
  return C(take+order+' „A ciebie skąd wzięli do tej roboty?” · '+zl(60+bill),'prDebt',D(
   bill?'Kulesza wciska ci do ręki pokwitowanie, a butelkę podaje przez okienko wprost do kuchni.':null,
-  [36,'Sami przyszli. Przyjechałem dziś rano i głupi położyłem bilet przy pieniądzach.'],
+  [77,'Sami przyszli. Przyjechałem dziś rano i głupi położyłem bilet przy pieniądzach.'],
   'Wyciąga z kieszeni bilet do Warszawy. Na odwrocie, w dwóch kolumnach, czyjąś ręką zapisane są jego przegrane.',
-  [36,'Mieli mi za to patrzenie w karty darować sześć złotych. Teraz jeszcze chcą, żebym im oddał, co ksiądz wygrał.'],
+  [77,'Mieli mi za to patrzenie w karty darować sześć złotych. Teraz jeszcze chcą, żebym im oddał, co ksiądz wygrał.'],
   ['ja','A jakbym ja przegrał?'],
-  [36,'To miałem księdzu zaproponować, żeby ksiądz jeszcze pograł.']
+  [77,'To miałem księdzu zaproponować, żeby ksiądz jeszcze pograł.']
  ),{money:-60-bill,place:'pocket',account:'Szynk',debt:-bill,creditor:'kulesza',cost:bill?11:10,flags:bill?['prPaid']:[]});
 }
 
-S('prDebt',0,36,'Na kredyt',D(
+S('prDebt',0,77,'Na kredyt',D(
  'Dajesz mu potrzymać butelkę, a sam zaglądasz za firankę. Jeden z furmanów, ten w baranicy, owinął lejcami kołek przy bramie i zapala fajkę. Znasz go. Wczoraj woził twoje kufry z seminarium na stancję.',
- [36,'Przecież księdza nie uderzy. Niech ksiądz idzie.'],
+ [77,'Przecież księdza nie uderzy. Niech ksiądz idzie.'],
  'Próbuje odgryźć kawałek chleba. Po pierwszym kęsie daje za wygraną i moczy skórkę w twojej szklance.'
 ),[
  C('Załatwię mu nocleg u swojej gospodyni. Wyjdziemy przez sad.','prRoom',
@@ -580,18 +580,18 @@ S('prDebt',0,36,'Na kredyt',D(
  C('Pójdę do furmana. Powiem, że jego dłużnik jest u mnie na służbie.','prLastRound',D(
   'Furman długo poprawia fajkę w zębach. Wreszcie pyta, czy gdyby za tydzień podjechał na plebanię, mógłby odebrać należność z pierwszej pensji parobka. Dajesz mu na to słowo.',
   'W kuchni twój nowy parobek rozlał już wódkę do dwóch szklanek po herbacie.',
-  [36,'Wacław Radecki. A przydałby się księdzu taki, co na organach gra?'],
+  [77,'Wacław Radecki. A przydałby się księdzu taki, co na organach gra?'],
   ['ja','Zależy, jak gra.'],
-  [36,'W seminarium graliśmy we dwóch. Kolega ciągnął miechy, a ja się modliłem, żeby nie przestał w połowie.'],
+  [77,'W seminarium graliśmy we dwóch. Kolega ciągnął miechy, a ja się modliłem, żeby nie przestał w połowie.'],
   'Z ulicy dobiega stukot oddalających się kół. Dopiero teraz Wacław wypija swoją wódkę.'
  ),{flags:['prSurety']},[0,16],D(
   'Furman prosi, żebyś w takim razie odliczył mu z góry za tydzień. Kiedy wracasz do kuchni po chłopaka, zastajesz otwarte okno i butelkę na parapecie.'
  ),{},'priest')
 ]);
 
-S('prLastRound',0,36,'Ostatnia kolejka',D(
+S('prLastRound',0,77,'Ostatnia kolejka',D(
  'Na spodku pod butelką rozeszła się mokra plama. Wacław zsuwa spodek na bok, żeby nie zamoczyć biletu. Wacław gra lewą ręką na kredensie. Za każdym razem, kiedy dochodzi do refrenu, kucharka zza drzwi podejmuje melodię.',
- [36,'A ksiądz co by robił, jakby mu jutro kazali zdjąć sutannę?']
+ [77,'A ksiądz co by robił, jakby mu jutro kazali zdjąć sutannę?']
 ),[
  C('„Wreszcie bym się w niedzielę wyspał”. Odprowadzę go na stancję.','prRoom',D(
   'Radecki parska śmiechem i zaraz krzywi się z bólu. Kiedy przed stancją żegnacie się na schodach, bierze od ciebie adres plebanii. Obiecuje przysłać pieniądze dla furmana z pierwszej wypłaty.'
@@ -600,14 +600,14 @@ S('prLastRound',0,36,'Ostatnia kolejka',D(
   ['ja','Wiesz, co ja robię, jak mi się kto przy spowiedzi rozpłacze?'],
   'Radecki odsuwa szklankę.',
   ['ja','Patrzę na zegarek. Sama mi ręka idzie do kieszeni. A on tam klęczy, biedak, i przeprasza, że mi tyle czasu zajął.'],
-  [36,'I od dawna tak?'],
+  [77,'I od dawna tak?'],
   ['ja','Od pierwszego.']
  ))
 ]);
 
 const partyEnd=RPG.at(15,1);
 const downstairs=s=>go(s.world.events.innClosed?'Zejdę na dół po płaszcz.':'Wrócę do swojego stolika.',s.world.events.innClosed?'prExit':'priest');
-S('prMusic',0,12,'Pod schodami',s=>D(
+S('prMusic',0,55,'Pod schodami',s=>D(
  'Kiedy otwierają się drzwi na półpiętrze, na ścianę sieni pada prostokąt światła. Dziewczyna z tacą schodzi bokiem, stopień po stopniu, przyciskając biodrem poręcz. Z góry dolatuje brzęk sztućców i czyjś śmiech.',
  s.flags.prEnterParty&&!s.flags.prInside?'Drzwi znowu zamknięte. Na haczyku wisi kartka „Przyjęcie prywatne”.':
  s.flags.prInside?'Ktoś zostawił ci otwarte drzwi. Od schodów widać klawiaturę pianina.':
@@ -633,67 +633,67 @@ S('prMusic',0,12,'Pod schodami',s=>D(
    'Pianista ma na mankiecie plamkę atramentu. Zanim się do niego odezwiesz, poprawia ją ołówkiem, dorysowując dwa uszy i długi ogon. Takie same myszy znajdowałeś na marginesach pożyczonych nut.',
    ['ja','Wacek?'],
    'Naciska pedał tak mocno, że ostatni akord wisi jeszcze w powietrzu, kiedy Wacław Radecki wstaje od pianina.',
-   [36,'Antek! Tyś jednak wytrzymał do końca.']),{cost:5,flags:['prMeet']}),
+   [77,'Antek! Tyś jednak wytrzymał do końca.']),{cost:5,flags:['prMeet']}),
   f.prMeet&&go('Wrócę do Wacka.','prPiano'),
   downstairs(s)
  ];
 });
 
-S('prPiano',0,36,'Przerwa na kolację',s=>D(
+S('prPiano',0,77,'Przerwa na kolację',s=>D(
  s.world.events.partyOver?'Ostatnie pary schodzą po płaszcze. Wacław zatrzaskuje pokrywę pianina.':
  s.flags.prDoubt?'Wacław zsunął się ze stołka na podłogę. Siedzicie teraz obaj za pianinem, a po drugiej stronie pudła ktoś bez powodzenia próbuje wystukać jednym palcem mazurka.':
  s.flags.prMemory?'Z sali kelner przynosi talerz śledzi i dwa widelce. Wacław oddaje mu jeden. Chwilę później ze śmiechem woła go z powrotem.':
  s.flags.prWarsaw||s.flags.prSoldier||s.flags.prPosting?'Wacław odruchowo wygładza na kolanie zagięty róg biletu.':
  'Goście zasiedli do kolacji. Za pudłem pianina ledwie starcza miejsca na stołek, a Wacław już stawia obok drugie krzesło. Zdejmuje z niego wytarte palto. Spomiędzy fałd wypada bilet kolejowy.',
- !s.flags.prMemory&&!s.flags.prWarsaw&&!s.flags.prSoldier&&!s.flags.prPosting&&!s.world.events.partyOver?[36,'Daj no, niech ci się przyjrzę. Wiesz, że ja cię pierwszy raz w tym widzę?']:null
+ !s.flags.prMemory&&!s.flags.prWarsaw&&!s.flags.prSoldier&&!s.flags.prPosting&&!s.world.events.partyOver?[77,'Daj no, niech ci się przyjrzę. Wiesz, że ja cię pierwszy raz w tym widzę?']:null
 ),s=>{
  const f=s.flags,choices=[];
  function chat(id,label,cost,...lines){
   if(!f[id]&&s.time+cost<=partyEnd)choices.push(ask(s,id,label,D(...lines),{cost,facts:[{fact:id,source:s.node,who:['priest','Wacław']}]}));
  }
  chat('prMemory','„A pamiętasz, jak nam rektor kazał grać na własne imieniny?”',8,
-  [36,'Jeszcze mi wtedy obiecałeś, że będziesz ciągnął do ostatniej zwrotki.'],
+  [77,'Jeszcze mi wtedy obiecałeś, że będziesz ciągnął do ostatniej zwrotki.'],
   ['ja','Bo myślałem, że są trzy.'],
-  [36,'A ja na czwartej tak się nogami zaparłem o pedały, że mi oba buty spadły. A tu cisza.'],
+  [77,'A ja na czwartej tak się nogami zaparłem o pedały, że mi oba buty spadły. A tu cisza.'],
   'Radecki zdejmuje pod stołem trzewik. W podeszwie ma dziurę akurat na duży palec.',
-  [36,'Patrz, jeszcze te same.']);
+  [77,'Patrz, jeszcze te same.']);
  chat('prWarsaw','„Dokąd jedziesz?”',5,
-  [36,'Do Warszawy. Matka mi u swojego brata znalazła robotę. Mam skóry liczyć.'],
-  ['ja','A ty umiesz?'],[36,'Do dwunastu. Potem już muszę drugą ręką grać.']);
+  [77,'Do Warszawy. Matka mi u swojego brata znalazła robotę. Mam skóry liczyć.'],
+  ['ja','A ty umiesz?'],[77,'Do dwunastu. Potem już muszę drugą ręką grać.']);
  chat('prSoldier','„Coś ty robił po wojnie? Pisałem do ciebie do pułku.”',6,
-  [36,'Odesłali?'],['ja','Z czarną obwódką.'],
+  [77,'Odesłali?'],['ja','Z czarną obwódką.'],
   'Wacław przestaje skubać skórkę od chleba.',
-  [36,'A do matki też posłali. Przyjeżdżam, chcę z ganku zawołać, żeby psa przytrzymała, a tam moje zdjęcie w oknie i świeczka.']);
+  [77,'A do matki też posłali. Przyjeżdżam, chcę z ganku zawołać, żeby psa przytrzymała, a tam moje zdjęcie w oknie i świeczka.']);
  chat('prPosting','„Jutro mam być w Wilczych Dołach. Pierwsza parafia.”',4,
-  [36,'Sam będziesz mieszkał?'],['ja','Z proboszczem.'],
-  [36,'Ale pokój będziesz miał własny?'],
+  [77,'Sam będziesz mieszkał?'],['ja','Z proboszczem.'],
+  [77,'Ale pokój będziesz miał własny?'],
   'Kiedy potakujesz, Wacław ogląda się na salę, gdzie przy wieszaku leżą zwinięte w rulon dwa sienniki.');
  if(f.prMemory)chat('prGlass','Przyjmę poczęstunek. Wypijemy za tamte imieniny.',15,
   'Wacław nalewa wam po kieliszku z karafki, którą dostał razem z kolacją. Do drugiego już sam go namawiasz. Kiedy odstawiasz szkło na podłogę, spostrzegasz, że usiłujesz utrafić w sęk między deskami.',
-  [36,'Zawsześ tak robił. I zawsze ci się ręka trzęsła dopiero przy drugim.']);
+  [77,'Zawsześ tak robił. I zawsze ci się ręka trzęsła dopiero przy drugim.']);
  if(f.prMemory)chat('prDoubt','„Wiesz, czego mi żal? Że jutro muszę jechać na parafię.”',10,
-  [36,'A dokąd byś chciał?'],['ja','Zostać tutaj. Uczyć się dalej. A jakbym nie mógł, to choć raz pojechać gdzieś, gdzie mnie nikt nie zna.'],
+  [77,'A dokąd byś chciał?'],['ja','Zostać tutaj. Uczyć się dalej. A jakbym nie mógł, to choć raz pojechać gdzieś, gdzie mnie nikt nie zna.'],
   'Wacław długo grzebie widelcem w resztkach śledzia.',
-  [36,'Ja bym tam pojechał.'],['ja','Do Wilczych Dołów?'],[36,'A choćby i do psiej dupy, byle mi tam dali śniadanie.']);
+  [77,'Ja bym tam pojechał.'],['ja','Do Wilczych Dołów?'],[77,'A choćby i do psiej dupy, byle mi tam dali śniadanie.']);
  if(f.prMemory&&f.prGlass&&f.prDoubt&&s.time+15<=partyEnd)choices.push(C('„To się zamieńmy. Mnie daj bilet, a sobie weź sutannę.”','prOffer',D(
   'Śmiejecie się jeszcze, kiedy Wacław sięga po palto. Myślisz, że chce wracać do gości, a on tymczasem wyciąga z kieszeni złożoną na czworo kartkę.',
-  [36,f.prWarsaw?'Do ilu umiesz liczyć, Antek?':'Ty byś naprawdę pojechał za mnie do Warszawy?']),{cost:15,flags:['prSwap']}));
+  [77,f.prWarsaw?'Do ilu umiesz liczyć, Antek?':'Ty byś naprawdę pojechał za mnie do Warszawy?']),{cost:15,flags:['prSwap']}));
  choices.push(C('Pożegnam się z Wackiem.','prExit',D(
   'Na schodach dogania cię jeszcze raz, w samych skarpetkach. Ściska cię tak mocno, że trzeszczy w szwach podszewka sutanny.',
-  [36,'Jakby ci tam organisty brakowało, Antek, to napisz do matki. Ona wie, gdzie mnie szukać.']),{cost:3,flags:['prParted']}));
+  [77,'Jakby ci tam organisty brakowało, Antek, to napisz do matki. Ona wie, gdzie mnie szukać.']),{cost:3,flags:['prParted']}));
  if(!s.world.events.innClosed)choices.push(downstairs(s));
  return choices;
 });
 
-S('prOffer',0,36,'Dwie drogi',s=>D(
+S('prOffer',0,77,'Dwie drogi',s=>D(
  'Wacław kładzie na stołku bilet do Warszawy. Kiedy sięgasz po niego, przytrzymuje ci rękę.',
- [36,'Antek, ty się śmiejesz. A ja bym jutro wsiadł.'],
+ [77,'Antek, ty się śmiejesz. A ja bym jutro wsiadł.'],
  ['ja','A w poniedziałek? Co ty zrobisz, jak ci każą do chorego jechać?'],
  'Z sali wołają o polkę. Wacław obraca się na stołku i jedną ręką wystukuje pierwsze takty. Ktoś poznaje melodię i zaczyna śpiewać.',
- [36,'Mój wuj nie widział mnie od szóstego roku życia. Powiesz, żeś od matki, i w poniedziałek rano już będziesz miał robotę w składzie.'],
+ [77,'Mój wuj nie widział mnie od szóstego roku życia. Powiesz, żeś od matki, i w poniedziałek rano już będziesz miał robotę w składzie.'],
  ['ja','Wacek, ja cię pytam o chorego.'],
  'Zanim odpowie, goście zdążyli prześpiewać całą zwrotkę.',
- [36,'Ja wiem, o co pytasz.'],
+ [77,'Ja wiem, o co pytasz.'],
  billNote(s)
 ),s=>[
  C('Oddam mu bilet. „Graj, bo ci się goście rozejdą.”','prExit',D(
@@ -701,7 +701,7 @@ S('prOffer',0,36,'Dwie drogi',s=>D(
  ),{cost:3,flags:['prParted']}),
  C('„Spotkajmy się za kwadrans szósta przy kasie. Rano zdecydujemy.” Zabiorę swoje rzeczy i wrócę spać na stancję.'+(s.debts.kulesza?' Za obiad zostanę winien.':''),'prDeal',D(
   'Na odwrocie biletu zapisujesz godzinę. Wacław po raz pierwszy tego wieczoru prosi cię, żebyś mu coś podpisał. Kiedy się wahasz, sam stawia pod godziną swoje inicjały.',
-  [36,'Tak na wszelki wypadek. Żeby mi się rano nie zdawało, że to wszystko sam wymyśliłem.'],
+  [77,'Tak na wszelki wypadek. Żeby mi się rano nie zdawało, że to wszystko sam wymyśliłem.'],
   s.letter.place==='table'?'Na dole zabierasz listy spod kałamarza. Kulesza wypuszcza cię przez podwórze.':'Na dole bierzesz płaszcz i wychodzisz przez podwórze.',
   'Na stancji nastawiasz budzik na piątą. Zasypiasz na przykrytym kapą łóżku. Nad ranem, nim Bronisława zdąży rozpalić w kuchni, znosisz walizkę po schodach i ruszasz na dworzec.'
  ),{cost:20,place:'pocket',flags:['prParted']})
@@ -802,7 +802,7 @@ S('prStation',0,20,'Łomża. Przed kasą',s=>D(
 });
 
 const carriageEnd=s=>RPG.at(15,s.flags.prLate?10:7);
-S('prCarriage',0,20,'Za Łomżą',s=>D(
+S('prCarriage',0,56,'Za Łomżą',s=>D(
  !s.flags.prWindow&&!s.flags.prChicken&&!s.flags.prMother&&!s.flags.prCase&&!s.flags.prVeteran?
  'Przy pierwszym szarpnięciu z kosza pod ławką odzywa się kogut. Naprzeciwko ciebie kobieta z dzieckiem na ręku zamyka oczy. Chyba już wie, co będzie dalej. Mały nabiera powietrza i drze się, aż furkocze papier w pękniętej szybie.':
  'Koła pod podłogą odmierzają raz po raz te same trzy uderzenia. Na zakrętach przez szparę przy oknie wciska się do środka dym.',
@@ -894,14 +894,14 @@ function platform(s){
   !f.prAlone&&!f.prWagons&&!f.prWait&&!f.prSpot?'Kolejarz z długim drągiem na ramieniu idzie wzdłuż składu. Franek przygląda mu się z takim przejęciem, że nie zauważa nawet, jak pasek od palta zsuwa mu się pod but.':null,
   f.prWagons&&!f.prGone?'Franek wypatruje jeszcze czerwonej chorągiewki, z którą kolejarz zniknął za zakrętem.':null,
   f.prGone?'Z zakrętu droga schodzi po piachu ku rzece. Zawracasz do drogowskazu.':
-  !early?(book?'Z progu poczekalni widać studnię. Na jej obmurowaniu została garstka obroku. Wozu już nie ma.':'Przed stacją zostały tylko dwie dorożki. Obie właśnie zabierają pasażerów.'):
+  !early?(book?'Z progu poczekalni widać studnię. Na cembrowinie została garstka obroku. Wozu już nie ma.':'Przed stacją zostały tylko dwie dorożki. Obie właśnie zabierają pasażerów.'):
   book||f.prSpot?(f.prWait?(f.prWagons?'Kiedy wracacie, Walek jest już na koźle. Zostało wam osiem minut.':'Walek siada na cembrowinie. Obiecał zostać do '+RPG.clock(cartTime(s))+'.'):
    'Przy studni przed stacją Walek podciąga lejce. Na workach z żytem położył w poprzek deskę do siedzenia. Rusza o '+RPG.clock(cartTime(s))+'.'):
   'Przez drzwi poczekalni widać przy studni wóz z żytem. Woźnica poprawia postronki. Z przodu, tuż przy koźle, zostało trochę miejsca.',
   book?(s.ride.paid?(early?'Jeśli pójdziesz pieszo, Walek zatrzyma 50 gr.':'Z wpłaty Walek zatrzymał 50 gr.')+(refund(s.ride)?' Przy młynie możesz odebrać '+zl(refund(s.ride))+'.':''):'Za niewykorzystane miejsce nic nie zapłacisz.'):null,
   f.prSpot&&early?'Za przejazd do młyna zapłacisz na miejscu 1,50 zł.':null);
 }
-S('prPlatform',0,20,'Przy studni',platform,s=>{
+S('prPlatform',0,57,'Przy studni',platform,s=>{
  const f=s.flags,book=reserved(s),boy=!f.prAlone,early=s.time<cartTime(s),ready=book||f.prSpot;
  const r=book?s.ride:{price:150,paid:0},others=boy?['Franek']:[];
  const foot=station(s,'prWalk',(book&&early?'Zrezygnuję z wozu. ':'')+(boy?'Pójdę z Frankiem gościńcem.':'Pójdę sam gościńcem.'),boy?'prDesk':'prGate',120,[
@@ -911,7 +911,7 @@ S('prPlatform',0,20,'Przy studni',platform,s=>{
   'Przez pierwszą godzinę gościniec trzyma się rzeki. Potem na dobre '+(boy?'grzęźniecie':'grzęźniesz')+' w piachu.'+
   ' Dopiero z ostatniego wzniesienia widać nad lasem dwie olbrzymie lufy. Jedna załamała się pod własnym ciężarem i wisi nad dachami chałup.',
   'U wjazdu do wsi leży przewrócona blaszana tablica. W Łomży na takich samych widywałeś trupią czaszkę i ostrzeżenie przed zbieraniem żelastwa po wojsku. Na tej ktoś węglem obliczył, ile korcy owsa należy się Pawlukowi.'
- ],book?{ride:{...r,status:'missed'},remove:refund(r)?[]:['Kwit Walka']}: {},book&&early?[...others,'Walek']:others);
+ ],{face:52,...(book?{ride:{...r,status:'missed'},remove:refund(r)?[]:['Kwit Walka']}: {})},book&&early?[...others,'Walek']:others);
  function board(together){
   return station(s,together?'prBoard':'prBoardSolo',together?'„Wskakuj, Franiu. Pojedziemy razem.”':'Pojadę z Walkiem bez chłopca.','prSettle',60,[
    boy&&!together?['ja','Dziękuję ci, Franiu. Mam już podwodę.']:null,
@@ -946,7 +946,7 @@ S('prPlatform',0,20,'Przy studni',platform,s=>{
  ];
 });
 
-S('prPaths',0,12,'Przy drogowskazie',s=>D(
+S('prPaths',0,58,'Przy drogowskazie',s=>D(
  'Obok drogi na Łomżę odchodzi wąska ścieżka wzdłuż pastwisk. Nad rzeką, na pagórku, sterczą żelazne krzyże. Trzecią drogę, tę przez olszynę, widać dopiero, gdy wiatr rozgarnia trzciny. W koleinach woda jest ruda jak rdza.',
  !s.flags.prAlone?[5,'Tam pod Klęcznikiem to mama mi samemu nie pozwala.']:null,
  reserved(s)&&s.ride.paid?'Za niewykorzystane miejsce stracisz 50 gr. Po ewentualną nadpłatę trzeba zajść do młyna.':null
@@ -956,7 +956,8 @@ S('prPaths',0,12,'Przy drogowskazie',s=>D(
   return station(s,topic,label,topic==='prWreck'?'prKneeler':boy?'prDesk':'prGate',cost,[
    book&&s.time<cartTime(s)?'Dajesz znać Walkowi, że nie pojedziesz. Furman składa kwit i zacina konia.':null,
    ...lines
-  ],book?{ride:{...r,status:'missed'},remove:refund(r)?[]:['Kwit Walka']}: {},[...(boy?['Franek']:[]),...(book&&s.time<cartTime(s)?['Walek']:[])]);
+  ],{face:topic==='prWreck'?52:topic==='prGraves'?65:58,
+   ...(book?{ride:{...r,status:'missed'},remove:refund(r)?[]:['Kwit Walka']}: {})},[...(boy?['Franek']:[]),...(book&&s.time<cartTime(s)?['Walek']:[])]);
  }
  return [go('Wrócę do studni.','prPlatform'),
   route('prFields','Pójdę miedzą przez pastwiska.',60,[
@@ -971,7 +972,7 @@ S('prPaths',0,12,'Przy drogowskazie',s=>D(
    'Od górnej krawędzi pancerza zwisa przewód. Kończy się tuż przy ścieżce, na wysokości twojej twarzy. Skóra na rękach zaczyna cię swędzieć.'])
  ];
 });
-S('prKneeler',0,14,'Pod Klęcznikiem','Do drogi zostało ci kilka kroków. Końcówka przewodu obraca się powoli, choć liście pod nogami nawet nie drgną.',s=>{
+S('prKneeler',0,52,'Pod Klęcznikiem','Do drogi zostało ci kilka kroków. Końcówka przewodu obraca się powoli, choć liście pod nogami nawet nie drgną.',s=>{
  const dest=s.flags.prAlone?'prGate':'prDesk';
  return [C('Ominę przewód i zejdę na drogę.',dest,'Kiedy wychodzisz na słońce, swędzenie na rękach powoli ustępuje.',{cost:1}),
   C('Mimo swędzenia podejdę bliżej. Obejrzę końcówkę.',dest,D(
@@ -1048,7 +1049,7 @@ function atGate(s){
   'Przed furtką plebanii Franek pokazuje ci okno kuchni. Za szybą schylona nad stolnicą kobieta zgarnia mąkę łokciem, bo obie ręce ma po nadgarstki w cieście.',
   over?'Z drogi widzisz przy młynie wóz Walka. Masz jeszcze kwit. Po potrąceniu 50 gr za wolne miejsce należy ci się '+zl(over)+'.':null);
 }
-S('prGate',0,12,'Pod gruszą',atGate,s=>{
+S('prGate',0,50,'Pod gruszą',atGate,s=>{
  const f=s.flags,r=s.ride,over=r?.status==='missed'?refund(r):0;
  const withBoy=!f.prAlone&&!f.prBoardSolo&&!f.prRefund;
  return [
@@ -1274,7 +1275,7 @@ S('trNight',0,6,'Na drogę',D(
  ),{flags:['sober'],san:-1,self:'Odmówiłeś Bolkowi. Pierwszą noc od dawna spędzasz na trzeźwo.'})
 ]);
 
-S('trBank',0,14,'Nocleg nad Narwią',s=>D(
+S('trBank',0,70,'Nocleg nad Narwią',s=>D(
  'W sobotę budzi cię woda ściekająca za kołnierz. Leżysz jeszcze chwilę, licząc na to, że rybak przyjdzie wybrać deszczówkę z łodzi i przy tej sposobności poda ci rękę. Jeszcze we wrześniu sypiałeś pod łodzią, ale od kiedy przykuł ją z obu stron do pala, nie masz jak jej obrócić.',
  s.flags.sober?'Nie spałeś dobrze. Śniło ci się, że czekasz na drugim brzegu, a w łodzi, którą masz po siebie przypłynąć, śpisz ty sam.':'W kubku nazbierało się przez noc tyle deszczu, że nie warto nawet sprawdzać, czy czuć w nim jeszcze wódkę.',
  'Za lasem widać nagie żebra Niemca. Gdyby nadłożyć trochę drogi, można by zajść do wiatraka. Przed żniwami zostawiłeś tam zimowe rzeczy. Zimno dobiera ci się już do uszu.'
@@ -1292,7 +1293,7 @@ S('trCap',0,10,'Lokator',s=>D(
  C('Zostawię czapkę temu, kto tu śpi. Zabiorę sam kożuch.','trCopper','W kieszeni kożucha znajdujesz pięć groszy i pół cebuli zawiniętej w kawałek gazety. Cebulę zostawiasz lokatorowi.',{money:5,add:['Kożuch']})
 ]);
 
-S('trCopper',0,14,'Pod blachą',s=>D(
+S('trCopper',0,71,'Pod blachą',s=>D(
  'Na Niemca wspinasz się od strony lasu, po stopniach, które sam sobie przed laty wyciąłeś w zbutwiałej okładzinie. Nim słońce wyjdzie zza drzew, masz już na worku pół sprzęgła, sprężynę i zębatkę, w której mysz zdążyła uwić gniazdo z kawałków żołnierskiej bluzy.',
  'Pod osłoną przegubu wypatrujesz rurkę w sam raz dla Bolka. Najpierw stukasz w pancerz kluczem, żeby wypłoszyć żmije, potem wsuwasz rękę po łokieć. Aż miło zagrzać palce na ciepłej miedzi.',
  'Kiedy wysuwasz dłoń, na opuszkach zostały ci białe pęcherze. Próbujesz zwinąć pięść. Wciąż nic nie czujesz.'

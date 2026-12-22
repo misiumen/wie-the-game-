@@ -1,7 +1,12 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const modal=$('modal'),panel=$('heroes'),key='wilcze.doly.demo.5';
-const pic=id=>'assets/'+id+(id===24||id===25||id>=38?'.png':'.webp?v=3');
+// Numery rozmówców w zapisach i dzienniku pozostają stałe.
+const artwork={2:78,3:80,9:79};
+function pic(face){
+ const id=artwork[face]??face;
+ return 'assets/'+id+(id>=50?'.jpg':id===24||id===25||id>=38?'.png':'.webp?v=3');
+}
 function portraitStyle(id){
  if(id<26||id>=38)return 'background-image:url('+pic(id)+')';
  const cell=id-26;
@@ -15,7 +20,7 @@ const escapeHTML=val=>String(val).replaceAll('&','&amp;').replaceAll('<','&lt;')
 let s=null,writable=true,selected=0,lastAction=-1000,timer;
 const hero=()=>({...RPG.heroes.find(h=>h.id===s.hero),stats:s.stats,...(s.flags.impostor?{name:'Wacław Radecki',role:'Pod nazwiskiem Lisa'}:{})});
 const heroFace=()=>s.flags.impostor?36:portraits[s.hero];
-const speakerName=face=>face===36&&(s.flags.prMeet||s.flags.prSurety)?'Wacław Radecki':captions[face];
+const speakerName=face=>(face===36||face===77)&&(s.flags.prMeet||s.flags.prSurety)?'Wacław Radecki':captions[face];
 const faceStyle=id=>'<span class="mini" aria-hidden="true" style="'+portraitStyle(id)+'"></span>';
 let invalid=false;
 try{
@@ -142,7 +147,7 @@ function spread(r){
  const rel=Object.entries(r.relations).filter(([k,v])=>v).map(([k,v])=>escapeHTML(k)+' '+signed(Number(v))).join(' · ');
  return '<div class="record"><div class="eyebrow">'+dates[r.n]+' 1927</div>'+
   '<h2>'+(r.n?'Kronika rozdziału':'Kronika prologu')+'</h2><div class="theme">'+para(r.theme)+'</div>'+
-  '<div class="columns"><section>'+picture(22,'Wilcze Doły')+r.village.map(para).join('')+'</section>'+
+  '<div class="columns"><section>'+picture(51,'Wilcze Doły')+r.village.map(para).join('')+'</section>'+
   '<section>'+picture(heroFace(),h.name)+r.self.map(para).join('')+
   '<div class="condition">Życie '+r.hp+'/'+h.maxHp+delta(r.dh)+' · Poczytalność '+r.san+'/'+h.maxSan+delta(r.ds)+'</div></section></div>'+
   '<div class="footnote">'+(rel?'<b>Relacje</b> '+rel+'<br>':'')+wallet(r)+'<br><b>Ekwipunek</b> '+(r.items.map(escapeHTML).join(' · ')||'Puste kieszenie')+'</div></div>';
@@ -155,15 +160,17 @@ function dialogue(text,voices,journal=false,actor=heroFace()){
    const [label,body]=line.split('\n');
    return body&&label.endsWith(' · sukces')?'<span class="insight"><b>'+escapeHTML(label)+'</b>'+escapeHTML(body)+'</span>':escapeHTML(line);
   }
-  const voice=voices[i++],face=voice==='ja'?actor:Number(voice);
+  const voice=voices[i++],face=voice==='ja'?actor:voice===36?77:Number(voice);
   const who=speakerName(face);
-  if(journal)return '<b>'+escapeHTML(who)+'</b> '+escapeHTML(line);
+  if(journal)return faceStyle(face)+' <b>'+escapeHTML(who)+'</b> '+escapeHTML(line);
   return '<button class="line" data-face="'+face+'"><span class="mini" aria-hidden="true" style="'+portraitStyle(face)+'"></span><span><b>'+escapeHTML(who)+'</b>'+escapeHTML(line)+'</span></button>';
  }).join(journal?'\n\n':'<span class="pause"></span>');
 }
 function portrait(face,label=speakerName(face)){
  if($('face').dataset.face!==String(face)){
   $('face').dataset.face=face;
+  $('face').classList.toggle('wreck',[52,61,70,71,72,73,74].includes(face));
+  $('face').classList.toggle('outdoor',[50,51,52,57,58,61,62,65,66,67,68,70,71,72,73,74,75].includes(face));
   $('face').style.cssText=portraitStyle(face);
   $('card').classList.remove('enter');void $('card').offsetWidth;$('card').classList.add('enter');
  }
@@ -185,6 +192,8 @@ function draw(){
  music.update(s?.ending==='demo'?{...s,ending:null}:s);
  const picking=!s;
  document.body.classList.toggle('picking',picking);
+ const hour=s?Math.floor(s.time/60)%24:0;
+ document.body.dataset.light=picking?'menu':hour<6||hour>=19?'night':hour<8?'dawn':hour>=16?'dusk':'day';
  $('picker').hidden=!picking;$('play').hidden=picking;
  window.scrollTo(0,0);
  if(picking){select(selected);return}
@@ -205,7 +214,7 @@ function draw(){
  save(); // Wejście do sceny mogło rozstrzygnąć ukryty test.
  $('scene').classList.toggle('map',s.node==='mapa'&&!!e);
  const voices=result?l.reply:e?.voices;
- const face=end||voices?.[0]==='ja'?heroFace():voices?.[0]??e?.face??l?.face??heroFace();
+ const face=end||voices?.[0]==='ja'?heroFace():voices?.[0]===36?77:voices?.[0]??(result?resultFace(l):e.face);
  portrait(face,result&&!voices?.length?'Twój wybór':speakerName(face));
  $('speaker').textContent=end?endings[s.ending][0]:result?l.choice:e.title;
  $('speech').innerHTML=end?escapeHTML(endings[s.ending][1]):result?rollInfo(l.check)+dialogue(l.result,voices)+changes(l):dialogue(e.text,voices);
