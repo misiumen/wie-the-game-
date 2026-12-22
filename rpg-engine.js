@@ -72,11 +72,26 @@ const RPG = (() => {
       flags: {}, relations: {}, chapters: [], log: [], phase: "choice", ending: null,
       stats: [...hero.stats], money: {priest:850,milk:320,tramp:35}[id],
       debts:{bolek:id==="tramp"?80:0,kulesza:id==="priest"?120:0},
-      version:5, tired:false, sleep:0, hidden:{},world:{events:{},knowledge:{}}
+      version:5, tired:false, sleep:0, hidden:{},visited:{},world:{events:{},knowledge:{}}
     };
     if(id==="priest")startLetter(s);
-    setTime(s,sceneTime[id]);
+    if(id==="tramp"){
+      s.node="sbBox";
+      s.items.push("Czapka z podszewką");
+      s.world.events.hangover=at(14,11);
+    }
+    setTime(s,sceneTime[s.node]);
+    visit(s,s.node);
     return s;
+  }
+
+  function visit(s,id){
+    const key=visitKey(id);
+    if(key)s.visited[key]=true;
+  }
+  function visitStatus(s,c){
+    const key=visitTarget(s,c);
+    if(key)return s.visited[key]===true;
   }
 
   function startLetter(s){
@@ -204,6 +219,18 @@ const RPG = (() => {
          (active==="prLetter"&&(!["priest","prRoom","prInn"].includes(s.letterFrom)||!["table","pocket"].includes(s.letter.place)||
            (s.letterFrom!=="priest"&&s.letter.place!=="pocket"))))return null;
     }
+    if(s.node==="intro_tramp"&&!s.log.length&&s.time===sceneTime.tramp)return {...start("tramp"),node:s.node};
+    if(s.visited===undefined){
+      s.visited={};
+      for(const l of s.log){
+        visit(s,l.node);
+        visit(s,l.visit??l.topic);
+        if(l!==s.log.at(-1)||s.phase==="choice")visit(s,l.next);
+      }
+      if(s.node==="mapa")visit(s,s.origin);
+      visit(s,s.node);
+    }
+    if(!record(s.visited)||!Object.values(s.visited).every(v=>v===true))return null;
     setTime(s,s.time);
     return s;
   }
@@ -213,7 +240,9 @@ const RPG = (() => {
     const value = s.stats[stat];
     if (value === undefined || !Number.isInteger(dc)) throw new RangeError("Niepoprawny test cechy");
     const bonus = item && s.items.includes(item) ? 3 : 0;
-    return { stat, dc, mod: mod(value) + bonus - (s.tired ? 2 : 0) };
+    const state=s.hero==="tramp"?sobriety(s):"";
+    const penalty=state==="pijany"?(stat===2?0:3):state==="kac"&&[1,3,4].includes(stat)?1:0;
+    return { stat, dc, mod: mod(value) + bonus - (s.tired ? 2 : 0) - penalty };
   }
 
   function chance(s, test) {
@@ -234,6 +263,7 @@ const RPG = (() => {
     if (s.phase !== "choice") return;
     const choice = scene.choices[index];
     if (!choice || choice.used || choice.locked) return;
+    if(s.hero==="tramp"&&/^(sb|st)[A-Z]/.test(choice.topic)&&s.flags[choice.topic])return;
     if(choice.topic&&choice.used===false&&s.flags[choice.topic]&&["prRound","prMichalina","prCounter"].includes(s.node))return;
     if(choice.ok?.round&&(s.node!=="prRound"||s.world.events.cardsOver||choice.roundTime!==s.time))return;
     if(choice.ok?.ride&&(s.flags[choice.topic]||choice.beforeRide!==s.ride||choice.rideTime!==s.time))return;
@@ -244,6 +274,7 @@ const RPG = (() => {
       if (choice.to==="mapa") s.origin=s.node;
       if (choice.to==="prLetter")s.letterFrom=["prRoom","prInn"].includes(s.node)?s.node:"priest";
       s.node = choice.to;
+      visit(s,s.node);
       return;
     }
     let held=0;
@@ -289,7 +320,7 @@ const RPG = (() => {
       cost, when, money, held, remitted:out.remitted, round:out.round, stake:out.stake||0, debt:out.debt||0, stats:out.stats||{},
       account:out.remitted?"Bronisława":held?"Dom":out.stake||out.round?"Furmani":out.debt?({bolek:"Bolek",kulesza:"Kulesza",walek:"Walek"})[creditor]:out.account,
       voices: scene.voices, reply: out.voices, speaker: s.flags.impostor?36:portraits[s.hero],
-      day, period, time, until:s.time, facts, topic: choice.topic,
+      day, period, time, until:s.time, facts, topic: choice.topic,visit:out.visit,
       village: out.village, self: out.self, result: out.text, next, hp: hp - s.hp, san: san - s.san,
       added: [...items].filter(item => !s.items.includes(item)),
       removed: s.items.filter(item => !items.has(item)), relations, check
@@ -322,14 +353,15 @@ const RPG = (() => {
     if (hp === 0) s.ending = "hp";
     else if (san === 0) s.ending = "san";
     s.phase = "result";
-    if(out.travel && next!=="end:demo" && !s.ending){s.node=next;s.phase="choice"}
+    visit(s,out.visit??choice.topic);
+    if(out.travel && next!=="end:demo" && !s.ending){s.node=next;visit(s,next);s.phase="choice"}
   }
 
   function advance(s) {
     if (s.phase === "end") return;
     if (s.phase === "recap") {
       if(s.pending==="end:demo"){s.ending="demo";s.phase="end"}
-      else {s.node = s.pending;s.phase="choice"}
+      else {s.node = s.pending;visit(s,s.node);s.phase="choice"}
       delete s.pending;
       return;
     }
@@ -349,11 +381,12 @@ const RPG = (() => {
       s.phase = "recap";
     } else {
       s.node = next;
+      visit(s,next);
       s.phase = "choice";
     }
   }
 
-  return { stats, heroes, start, mod, chance, checkRoll, choose, advance, periods, hours,
+  return { stats, heroes, start, mod, chance, checkRoll, choose, advance, periods, hours, visitStatus,
     at, limit, date, clock, setTime, advanceTime, actor, knows, remember, restore, availablePrize };
 })();
 

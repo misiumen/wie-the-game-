@@ -5,6 +5,8 @@ const modal=$('modal'),panel=$('heroes'),key='wilcze.doly.demo.5';
 const artwork={2:78,3:80,9:79};
 function pic(face){
  const id=artwork[face]??face;
+ if(id>=81)return 'assets/'+id+'.png';
+ if(id===78||id===79)return 'assets/'+id+'.jpg?v=art2';
  return 'assets/'+id+(id>=50?'.jpg':id===24||id===25||id>=38?'.png':'.webp?v=3');
 }
 function portraitStyle(id){
@@ -98,7 +100,9 @@ function options(event){
   let info=t?'<span class="oddsTag" title="'+RPG.stats[t[0]]+' · próg '+t[1]+(bonus?' · '+escapeHTML(t[2])+' +3':'')+'">'+dice+labels[t[0]]+' '+chance+'%</span>':'';
   if(c.cost)info+='<span>'+duration(c.cost)+(t&&c.failCost!=null&&c.failCost!==c.cost?' · porażka '+duration(c.failCost):'')+'</span>';
   if(c.used)info='✓';
-  return '<button class="action" '+(c.used||c.locked?'disabled ':'')+'data-act="'+i+'"><i></i><span class="num">'+(i+1)+'</span><span>'+escapeHTML(c.label)+(c.locked&&!c.used?'<span class="reason">'+escapeHTML(c.locked)+'</span>':'')+'</span>'+(info?'<span class="choiceInfo">'+info+'</span>':'')+'<i></i></button>';
+  const visited=RPG.visitStatus(s,c);
+  const note=visited===undefined?'':visited?'<span class="visit seen">Odwiedzono</span>':'<span class="visit">Jeszcze nie odwiedzono</span>';
+  return '<button class="action" '+(c.used||c.locked?'disabled ':'')+'data-act="'+i+'"><i></i><span class="num">'+(i+1)+'</span><span>'+escapeHTML(c.label)+note+(c.locked&&!c.used?'<span class="reason">'+escapeHTML(c.locked)+'</span>':'')+'</span>'+(info?'<span class="choiceInfo">'+info+'</span>':'')+'<i></i></button>';
  }).join('');
 }
 function rollInfo(c){
