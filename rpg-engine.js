@@ -75,6 +75,11 @@ const RPG = (() => {
       version:5, tired:false, sleep:0, hidden:{},visited:{},world:{events:{},knowledge:{}}
     };
     if(id==="priest")startLetter(s);
+    if(id==="milk"){
+      s.node="jdHome";
+      s.flags.jdNew=true;
+      s.sleep=345; // Piątek przed pierwszym świtem. Jadwiga spała od 23.00.
+    }
     if(id==="tramp"){
       s.node="sbBox";
       s.items.push("Czapka z podszewką");
@@ -186,7 +191,7 @@ const RPG = (() => {
     if(s.version===undefined||s.version===2){
       if(s.time!==undefined||!migrate(s))return null;
     }
-    if(![3,4,5].includes(s.version)||!Number.isInteger(s.time)||s.time<at(14,6)||s.time>limit||
+    if(![3,4,5].includes(s.version)||!Number.isInteger(s.time)||s.time<(s.hero==="milk"&&s.flags.jdNew?sceneTime.jdHome:at(14,6))||s.time>limit||
        (s.time===limit&&s.phase==="choice")||
        (chapter(s.node)===1&&s.time<at(16,12))||
        !s.log.every(l=>Array.isArray(l.added)&&Array.isArray(l.removed)&&record(l.relations))||
@@ -220,6 +225,7 @@ const RPG = (() => {
            (s.letterFrom!=="priest"&&s.letter.place!=="pocket"))))return null;
     }
     if(s.node==="intro_tramp"&&!s.log.length&&s.time===sceneTime.tramp)return {...start("tramp"),node:s.node};
+    if(s.node==="intro_milk"&&!s.log.length&&!s.flags.jdNew)return {...start("milk"),node:s.node};
     if(s.visited===undefined){
       s.visited={};
       for(const l of s.log){
@@ -263,6 +269,7 @@ const RPG = (() => {
     if (s.phase !== "choice") return;
     const choice = scene.choices[index];
     if (!choice || choice.used || choice.locked) return;
+    if(s.flags.jdNew&&choice.topic&&s.flags[choice.topic])return;
     if(s.hero==="tramp"&&/^(sb|st)[A-Z]/.test(choice.topic)&&s.flags[choice.topic])return;
     if(choice.topic&&choice.used===false&&s.flags[choice.topic]&&["prRound","prMichalina","prCounter"].includes(s.node))return;
     if(choice.ok?.round&&(s.node!=="prRound"||s.world.events.cardsOver||choice.roundTime!==s.time))return;

@@ -12,11 +12,11 @@ S('intro_priest',0,portraits.priest,'Ostatni wieczór w Łomży',D(
  'Nazwę wsi przepisałeś z nominacji. Teraz jeszcze raz rozkładasz list od matki, żeby sprawdzić, czy dobrze zrozumiałeś, co pisze o ojcu.'
 ),'priest');
 
-S('intro_milk',0,portraits.milk,'Powrót do Wilczych Dołów',D(
- 'Od kilku lat wozisz do miasta mleko od gospodyń z Wilczych Dołów. W drodze powrotnej przystajesz po kolei przed ich domami, żeby każdej oddać pustą bańkę i odliczyć, co się jej należy.',
- 'Na własne podwórze zajeżdżasz już tylko z kanką mleka dla was. Twój młodszy brat Józek wyciąga po nią ręce. Dopiero gdy stawia kankę na progu, widzisz, że wcale nie podwinął rękawów. Tak wyrósł przez lato.',
- 'Pytasz matkę, ile odłożyć z dzisiejszego utargu na płótno. Matka zerka na drabinę, która prowadzi na strych.'
-),'milk');
+S('intro_milk',0,portraits.milk,'Cztery kanki',D(
+ 'Od śmierci ojca z waszych dwóch krów żyjecie w pięcioro. Matka robi masło, ty zaś umówiłaś w Łomży piekarza, który bierze mleko od czterech gospodyń z Wilczych Dołów. Z każdej bańki zostaje ci pięć groszy. W dobry tydzień starcza na naftę i sól.',
+ 'Dziś w południe woźnica zabiera ostatni przed niedzielą udój. Przywiezie też pieniądze za wczoraj. Tośka już wieczorem prosiła, żebyś jej wypłaciła z góry. Leżysz jeszcze pod pierzyną i liczysz, czy po drodze starczy ci na buty dla Józka.',
+ 'Za ścianą matka zanosi się kaszlem. Czekasz, aż jej przejdzie. Kiedy słyszysz, jak po omacku szuka pod łóżkiem chodaków, sama spuszczasz nogi na podłogę.'
+),'jdHome');
 
 S('intro_tramp',0,portraits.tramp,'Stach Biel',D(
  'Latem najmujesz się do sianokosów, jesienią do kopania kartofli. Sypiasz u tego, u kogo akurat robisz. Kiedy w Wilczych Dołach kończy się robota, bierzesz klucz francuski i idziesz na łąki, gdzie po wojnie zostały żelazne olbrzymy. Za miedź z jednej takiej nogi da się przeżyć do pierwszych śniegów.',
@@ -1486,6 +1486,558 @@ S('prGate',0,50,'Pod gruszą',atGate,s=>{
 });
 
 defineParish();
+
+// J1–J7. Stare identyfikatory milk i mi* pozostają dla rozpoczętych zapisów.
+const jdAt=RPG.at;
+const jdFarms=[['jdHelena','Helena','czerwona tasiemka'],['jdPawluk','Pawluk','nacięcie na uchu'],['jdRose','Rozalia','niebieski sznurek'],['jdWidow','Tośka','biała szmatka']];
+const jdFact=(s,fact,...people)=>[{fact,source:s.node,who:['milk',...people]}];
+const jdFound=f=>f.kazikClue||f.jdMark||f.jdFileSeen;
+const jdCount=f=>jdFarms.filter(([id])=>f[id+'Can']).length;
+const jdWalk=(label,to,cost)=>C(label,to,label,{cost,travel:true});
+function jdScene(id,face,title,describe,options){
+ S(id,0,face,title,s=>describe(s,s.flags),s=>{
+  if(s.time>=jdClose(id,s)||s.day===16&&['jdNight','jdWhistle','jdDairy'].includes(id))return [go('Wrócę na drogę.','jdRoad')];
+  const list=options(s,s.flags).filter(Boolean);
+  const end=s.time<jdAt(15,6)?jdAt(14,23):s.time<jdAt(16,6)?jdAt(16,6):jdAt(16,12);
+  for(const c of list){
+   if(c.to||c.ok.sleep)continue;
+   if(c.test)c.failCost=c.fail.cost??c.ok.cost??c.cost??5;
+   const until=s.time+Math.max(c.ok.cost??c.cost??5,c.failCost??0);
+   if(until>jdClose(id,s))c.locked='Nie zdążysz przed zamknięciem.';
+   if(until>end)c.locked=end===jdAt(14,23)?'Pora wracać na noc.':end===jdAt(16,6)?'Nie zdążysz przed świtem.':'Zaraz południe.';
+   if(c.ok.travel&&until>=jdClose(c.ok.next,s))c.locked='Nie zdążysz przed zamknięciem.';
+  }
+  if(!['jdRoad','jdBed','jdSunday'].includes(id))list.push(go('Wrócę na drogę.','jdRoad'));
+  return list;
+ });
+}
+function jdClose(id,s){
+ const day=Math.max(14,s.day);
+ if(id==='jdCart')return jdAt(14,12,30);
+ if(['jdForge','jdWheel','jdShop','jdPriest','jdRoom','jdBiel'].includes(id))return jdAt(day,18);
+ if(id==='jdBolek')return jdAt(14,18,40);
+ if(['jdDown','jdFirst','jdLast','jdAfter'].includes(id))return jdAt(14,22,30);
+ if(id==='jdSuit')return jdAt(15,23);
+ return Infinity;
+}
+function jdRoute(s,f){
+ const fri=s.time<jdAt(15,6),sun=s.day===16,night=s.time>=jdAt(15,23)&&!sun;
+ const day=Math.max(14,s.day),now=s.time;
+ const early=fri&&now<jdAt(14,12),open=now>=jdAt(day,7)&&now<jdAt(day,18);
+ const next=[jdAt(14,6),jdAt(14,7),jdAt(14,10),jdAt(14,12),jdAt(14,17,50),jdAt(14,18,30),jdAt(14,19),jdAt(14,23),jdAt(15,7),jdAt(15,12),jdAt(15,18),jdAt(15,23),jdAt(16,6),jdAt(16,10)].find(t=>t>now);
+ return [
+  sun?go('Wrócę przed sumą.','jdSunday'):jdWalk('Zajrzę do domu.','jdHome',5),
+  !night&&jdWalk(early&&!f.jdHelenaCan?'Odbiorę mleko od Heleny.':'Zajdę do Wyrzyków.','jdHelena',10),
+  !night&&jdWalk('Pójdę do Pawluków.','jdPawluk',12),
+  !night&&jdWalk('Odwiedzę Rozalię.','jdRose',8),
+  !sun&&!night&&jdWalk('Zajrzę do Tośki.','jdWidow',10),
+  fri&&now>=jdAt(14,10)&&now<jdAt(14,12,30)&&jdWalk('Podejdę na rozstaje do woźnicy.','jdCart',10),
+  open&&jdWalk('Zajdę do kuźni.','jdForge',12),
+  open&&jdWalk('Pójdę do warsztatu Sawickich.','jdWheel',15),
+  !night&&jdWalk('Pójdę na pastwisko pod Klęcznikiem.','jdField',f.jdLocal?12:25),
+  fri&&now>=jdAt(14,17,50)&&now<jdAt(14,18,40)&&!f.jdBolekLeft&&jdWalk('Zaniosę Bolkowi śmietanę.','jdBolek',10),
+  fri&&now>=jdAt(14,18,30)&&now<jdAt(14,22,30)&&jdWalk('Zajdę do Heleny na darcie pierza.','jdDown',10),
+  ...jdExtra(s,f,open,night),
+  next&&!(fri&&now>=jdAt(14,23))&&C('Zaczekam do '+RPG.clock(next)+'.',next===jdAt(16,6)?'jdSunday':'jdRoad',
+   next===jdAt(14,10)?'Za młynem turkoce wóz. Nim dojedzie pod gruszę, zdążysz jeszcze wytrzeć ręce w fartuch.':night?'Przy pierwszym pianiu do domu wraca kot. Na twoim posłaniu zdążył się już zwinąć najmłodszy brat.':'Siadasz na przyzbie z koszykiem cerowania. Kiedy wstajesz, musisz chwilę postać w miejscu, żeby rozprostować kolana.',{cost:next-now}),
+  !sun&&go(now<jdAt(day,19)?'Spędzę resztę dnia w domu.':'Wrócę do domu na noc.','jdBed')
+ ];
+}
+jdScene('jdRoad',51,'Między zagrodami',(s,f)=>D(
+ s.day===16?'Zza sadu widać ludzi idących już do kościoła. Pod płotem stoi pusty wóz Wyrzyków.':
+ s.time<jdAt(14,12,30)?'Woźnica z Łomży ma być pod gruszą od dziesiątej do wpół do pierwszej. Odebrane bańki · '+jdCount(f)+' z 4.':
+ s.day===14?(s.time>=jdAt(14,22,30)?'U Wyrzyków pogasili lampy. Ostatnie kobiety wracają z miskami pod pachą.':
+  (f.jdFeathers?'Z podwórza Wyrzyków jeszcze słychać śmiechy.':'Helena prosiła, żeby na wieczór przynieść własną miskę do pierza.')+(!f.jdCreamSale&&s.time<jdAt(14,18,40)?' O szóstej Bolek czeka na śmietanę.':'')):
+ s.period===3?'Na drodze od rzeki kładzie się mgła. W domu Tośki świeci się jeszcze małe boczne okno.':f.jdCarrier?'Masz już transport na poniedziałek. Pod kuźnią ktoś właśnie zaprzęga konia.':s.time<jdAt(15,18)?'O szóstej wieczorem zamkną sklep i kuźnię. Do poniedziałku musisz jeszcze znaleźć kogoś, kto zabierze mleko do miasta.':'Pod kuźnią zgasła lampa. W domu matka szykuje kolację.',
+ !f.jdReturn&&!f.jdResell&&s.time>=jdAt(14,12,30)&&'Na gwoździu przy furtce wisi kwit odmowy. Woźnica zostawił u was wszystkie cztery wczorajsze bańki.',
+ f.jdFileSeen&&!f.miSawClasp&&'W kuźni Hanka trzymała dawniej pod ladą całe pudełko używanych narzędzi.'
+),jdRoute);
+jdScene('jdBed',85,'Łóżko pod oknem',(s,f)=>D(
+ s.time<jdAt(14,12,30)&&!f.jdReturn?'Jeżeli zostaniesz w domu, Janina odbierze od woźnicy wczorajsze bańki. O zapłatę nie będzie się z nim spierała.':
+ s.time<jdAt(Math.max(14,s.day),19)?'Przy kuchni czeka na ciebie cebrzyk z namoczonym praniem. Na dolnej żerdzi za piecem wiszą jeszcze mokre pończochy dzieci.':
+ s.day===15&&s.time>jdAt(16,2)?'Do szóstej zostało mniej niż cztery godziny. Rano będziesz niewyspana.':'Matka podkłada drewniak pod drzwi, żeby ich po nocy wiatr nie otwierał.',
+ s.day===15&&!f.jdCarrier&&'Na poniedziałek wciąż nie masz umówionego wozu.',
+ s.time<jdAt(14,23)&&jdCount(f)>0&&!f.jdLoad&&!f.jdSold&&'Do rana piątkowy udój skwaśnieje. W kuchni możesz jeszcze zrobić z niego ser.',
+ s.day===15&&f.jdCall&&!f.jdWatch&&s.time<jdAt(15,23)&&'Tośka liczy na twoją pomoc w nocy.'
+),(s,f)=>{
+ const fri=s.time<jdAt(15,6);
+ const daytime=s.time<jdAt(fri?14:15,19);
+ return [C((daytime?'Zostanę przy gospodarstwie. Wyjdę o szóstej ':'Prześpię się do szóstej ')+(fri?'w sobotę.':'w niedzielę.'),fri?'jdRoad':'jdSunday',D(
+  daytime&&'Zanim ostatnia koszula zawiśnie na żerdzi, w kuchni trzeba zapalić lampę. Matka stawia ci pod nosem miskę kartofli i sama kończy cerowanie.',
+  fri&&!f.jdReturn&&'Na wieczór w sieni stoją cztery pełne bańki. Matka bez słowa podaje ci kwit odmowy.',
+  fri?'Budzisz się, bo Józek próbuje po cichu wysunąć spod twojego łóżka skrzynkę z gwoździami. Wczoraj obiecał matce, że naprawi wózek.':'Kiedy otwierasz oczy, matka klęczy przed kufrem. Po całej izbie pachnie suszoną miętą, którą przekłada odświętne ubrania.'),
+  {cost:jdAt(fri?15:16,6)-s.time,sleep:true}),go('Jeszcze nie teraz.','jdRoad')];
+});
+function jdHomeOptions(s,f){
+ return [
+  go('Zajrzę do skrzyni z wyprawą.','jdChest'),go('Pójdę do obory.','jdBarn'),
+  s.time<jdAt(14,10)&&act(s,'jdFire','Rozpalę pod kuchnią, żeby mama mogła jeszcze poleżeć.',D('Wyciągasz spod łóżka wiązkę suchych szczap. Matka spod kołdry dyktuje ci, którą masz włożyć pierwszą.',[30,'Tę grubą zostaw. Jakbym chciała dom ogrzać, tobym sama wstała.']),{cost:12,relations:{Janina:1}}),
+  s.time<jdAt(14,10)&&act(s,'trustedJozek','„Józiu, pomożesz mi dziś przy mleku? Dam ci osiem groszy”.',D([31,'Z góry.'],'Jeszcze przed chwilą nie szło go dobudzić. Teraz siedzi na łóżku i liczy pieniądze na gołym kolanie.',[31,'Kartkę od furmana też wziąć?'],['ja','Weź. I nie składaj na pieczątce.']),{cost:5,money:-8,add:['Pokwitowanie za czwartek'],relations:{Józek:2}}),
+  s.time<jdAt(14,9)&&act(s,'jdBreakfast','Nakarmię dzieci przed szkołą.',D('Józek dłubie w kaszy tak długo, aż na dnie miski ukazuje się niebieski kogut. Młodsze siedzą już w czapkach i czekają, czy w ich miskach też się jakiś trafi.'),{cost:f.jdFire?15:25,relations:{Janina:1,Józek:1}}),
+  act(s,'jdWinter','Wezmę z puszki dwa złote odłożone na opał.',D('Na dnie zostają trzy guziki i karteczka z ceną fury drewna. Matka odwraca ją i podaje ci ołówek.',[30,'Napisz, ile wzięłaś. Żebym potem po kątach nie szukała.']),{cost:2,money:200,account:'Opał',self:'Z pieniędzy na opał wzięłaś dwa złote.'}),
+  f.jdWinter&&act(s,'jdWinterBack','Odłożę z powrotem dwa złote na drewno.','Matka przelicza pieniądze i rozdziera karteczkę na cztery równe części.',{cost:2,money:-200,account:'Opał',self:'Oddałaś pieniądze na opał.'}),
+  (f.jdFileSeen||f.jdMark)&&act(s,'jdMother','Powiem mamie o trzech karbach.',D('Matka ociera ręce o spódnicę. Gdy opowiadasz o nacięciach, zagląda ci do koszyka.',[30,'Widziałaś, żeby sam je robił?'],['ja',f.jdFileSeen?'Na pilniku. Pamiętam nawet, jak sobie przy tym palec rozciął.':'Na jego pilniku były takie same. Tylko ten przecinak… nie, tego przy nim nie widziałam.'],[30,'To idź do jego matki. Tylko, Jadźka, nie zaczynaj tak jak ze mną. Myślałam, żeś go widziała.']),{cost:10,facts:jdFact(s,'marks','Janina'),relations:{Janina:1}}),
+  ...jdAtHome(s,f)
+ ];
+}
+jdScene('jdHome',85,'Pod kuchnią',(s,f)=>D(
+ s.time===jdAt(14,4,45)?'Po ciemku wsuwasz stopę w chodak i trafiasz piętą na coś twardego. Wytrząsasz na podłogę trzy orzechy. Kiedy ostatni toczy się pod łóżko Józka, spod pierzyny wysuwa się ręka.':'Z sieni ciągnie zapachem jabłek. Na ławie leży otwarty zeszyt z rachunkami.',
+ s.time<jdAt(14,10)&&[30,'Helena kazała ci zajść z rana. A jak będziesz koło kuźni, to upomnij się u Władka o moją pokrywkę.'],
+ s.time<jdAt(14,12,30)&&(f.jdReturn?'Czwartkowy rachunek masz już zamknięty.':'Pod gruszą między dziesiątą a wpół do pierwszej możesz upomnieć się o zapłatę za wczoraj.')+(f.jdLoad?' Dzisiejszy udój jest już na wozie.':f.jdBroken?' Piątkowe mleko musisz sprzedać we wsi.':' Do wpół do pierwszej woźnica przyjmuje też dzisiejszy udój.'),
+ f.jdWinter&&!f.jdWinterBack&&'Pod puszką na opał wystaje róg twojej kartki.'
+),jdHomeOptions);
+jdScene('jdChest',19,'Niedoszyty rękaw',(s,f)=>D(
+ f.jdShirt?'Na dnie zostało jeszcze pięć łokci płótna. Złożenia widać nawet pod światło.':
+ 'Szukasz płótna na koszulę dla Józka. Pierwszy pod rękę wpada ci kołnierzyk z wyhaftowanym K. Rękaw, którego nie zdążyłaś wszyć, matka przypięła szpilką, żeby się nie zapodział.',
+ !f.jdShirt&&'Przed czterema laty, kiedy Kazik poszedł po części do wraku, do waszego ślubu brakowało trzech tygodni. Przez pierwszą zimę co sobotę prałaś tę koszulę, żeby nie pożółkła.'
+),(s,f)=>[
+ !f.jdShirt&&act(s,'miCut','Skroję z niej koszulę dla Józka.','Zbierasz na ramionach, podwijasz mankiety. Najdłużej schodzi ci przy odpruwaniu litery. Żaden ścieg nie chciał ci wtedy wyjść tak równo jak tamto K.',{cost:60,flags:['jdShirt'],stats:{3:1},relations:{Józek:1}}),
+ !f.jdShirt&&act(s,'jdSew','Doszyję rękaw.','Kiedy kończysz, z przyzwyczajenia wbijasz igłę w lewy mankiet. Kazik zawsze się o to złościł.',{cost:45,flags:['jdShirt'],add:['Koszula ślubna']}),
+ !f.jdShirt&&act(s,'jdBundle','Zawinę koszulę, żeby zanieść ją Sawickim.','Przekładasz rękaw papierem i związujesz pakunek tasiemką.',{cost:4,flags:['jdShirt'],add:['Koszula ślubna']}),
+ !f.jdShirt&&act(s,'jdFold','Schowam ją na dnie.','Pod prześcieradłami znajdzie ją tylko matka. Ona wie, co tam leży.',{cost:2,flags:['jdShirt']}),
+ go('Wrócę do izby.','jdHome')
+]);
+jdScene('jdBarn',31,'Pod kreską',(s,f)=>D(
+ !f.jdTin&&'W nocy mleko z własnego udoju stało w starej mleczarni. Józek przyniósł je w tej samej wgniecionej kance, w której je tam zaniosłaś.',
+ f.jdTin?'Po kance został na ławie wilgotny krążek.':f.jdBlame?[31,'To sobie sama noś.']:f.miCream?'Pod kreską, którą wydrapałaś na cynie, mieści się jeszcze cała szerokość palca.':[31,'Poczekaj, nie przelewaj. Pamiętasz, dokąd wczoraj było?'],
+ f.miCream&&!f.miHand&&s.hidden.miPrint&&'W świetle z otwartych wrót widać na pokrywce pięć tłustych smug. Zbiegają się tak blisko siebie, że wszystkie zakrywasz jednym palcem.'
+),(s,f)=>[
+ !f.jdBlame&&!f.jdTin&&act(s,'miCream','Przemierzę mleko z Józkiem.',D('Po ostatniej pełnej kwarcie Józek sięga po następny kubek. Z dna zlewa się ledwie parę kropel.',[31,'A stała na gazecie. Patrz, suchutka.'],'Zeszłej zimy brat tak długo sypał mąkę pod progiem, aż po śladach doszedł, którędy kuna włazi do kurnika. Teraz przynosi ci garść w chustce.'),{cost:15,add:['Wgnieciona kanka','Mąka w chustce'],flags:['dentedCan'],relations:{Józek:1}}),
+ !f.miCream&&!f.jdTin&&act(s,'jdBlame','„Józek, ileś wypił? Tylko mi nie łżyj”.',D('Brat wyjmuje z kieszeni klucz do mleczarni, kładzie go pod progiem i przydeptuje obcasem.',[31,'Teraz to już będziesz wiedziała, że nie ja.']),{cost:2,relations:{Józek:-2}}),
+ !f.miCream&&act(s,'jdTin','Oddam wgniecioną kankę na cynę za 45 gr.','Pawluk daje ci za nią czterdzieści pięć groszy. Ma z czego wykroić łatę na rynnę.',{cost:15,money:45,account:'Pawluk'}),
+ f.miCream&&noticed(s,'miPrint',[4,15])&&act(s,'miHand','Obrysuję tłusty ślad na pokrywce.','Obwodzisz smugi na pergaminie. Po odwróceniu kartki widzisz pięć paluszków i kawałek dłoni wielkości twojego paznokcia.',{cost:5,add:['Odcisk na pergaminie']}),
+ go('Wrócę do kuchni.','jdHome')
+]);
+function jdOwed(f,id){
+ if(f[id+'Paid']||id==='jdWidow'&&f.jdAdvance)return 0;
+ return 40;
+}
+function jdBills(s,f){
+ return jdFarms.map(([id,name])=>{
+  const amount=jdOwed(f,id);
+  if(!amount)return null;
+  return act(s,id+'Paid','Odliczę za czwartek 40 gr · '+name+'.',
+   'Przy nazwisku w zeszycie stawiasz krzyżyk dopiero wtedy, kiedy pieniądze przejdą z ręki do ręki.',{cost:10,money:-amount,relations:{[name]:1},account:name});
+ });
+}
+function jdCollect(s,id){
+ const [,name,mark]=jdFarms.find(a=>a[0]===id);
+ return s.time<jdAt(14,12)&&!(id==='jdRose'&&s.flags.jdBlameRose)&&!s.flags.jdLoad&&act(s,id+'Can','Zabiorę poranny udój.',
+  'W zeszycie przy wpisie „'+name+'” dopisujesz znak bańki. Tym razem to '+mark+'. Wózek osiada trochę niżej na osi.',{cost:s.flags.trustedJozek?10:15});
+}
+jdScene('jdHelena',16,'Za oborą Wyrzyków',(s,f)=>D(
+ f.jdSafe?'Łaciata je siano przy studni. Helena przywiązała ją tak krótko, że ledwie może opędzić się ogonem.':
+ 'Helena szoruje piaskiem wnętrze bańki. Na widok twojego wózka odlewa ostatnią wodę do koryta. Nawet prosięta odwracają od niej ryje.',
+ f.jdSource&&!f.jdCow&&'Masz w koszyku czerwoną tasiemkę z bańki, w której znalazłaś rdzawy osad.'
+),(s,f)=>[
+ jdCollect(s,s.node),
+ act(s,'jdCow',f.jdSource?'„Helka, to twoja bańka. Gdzieś wczoraj pasła?”':'„A Łaciata dalej wam przez płot łazi?”',D(
+ [16,'Płot cały. Jak ją wczoraj pod tym żelastwem znalazłam, miała łeb po same oczy w wodzie.'],
+ 'Na futrynie Helena zaznacza ci mokrym palcem, jak wysoko musiała sięgać krowa.',[16,'Ja tam na palcach nie dostanę.']),{cost:6,flags:['jdPasture']}),
+ f.jdCow&&!f.jdSafe&&s.time<jdAt(15,18)&&jdWalk('Pójdę z Heleną pod Klęcznik.','jdField',20),
+ s.day===15&&act(s,'jdJan','Zapytam Janka, co Kazik sprzedawał przed naszym ślubem.',D(
+ 'Janek odkłada miarkę i zagląda do izby. Franek podnosi głowę znad talerza.',
+ [17,'Synku, skocz do matki po drugą łyżkę.'],[5,'Ale ja mam.'],[17,'Ja nie mam.'],
+ 'Kiedy drzwi się zamykają, Janek wyciąga spod ławy niewielką obręcz z trzema żelaznymi zębami.',
+ [17,'Tego nie chciał sprzedać za żadne pieniądze. Kazał mi drugą taką u Hanki zamówić.']),{cost:10,flags:['kazikClue'],relations:{Janek:1}}),
+ s.time>=jdAt(14,12,30)&&jdBills(s,f)[0]
+]);
+jdScene('jdPawluk',35,'Przy studni Pawluków',(s,f)=>D(
+ 'Na desce do prania stoi dzbanek z wodą. Pawluk zasłania go fartuchem. Przez płótno widać, jak woda ciemną plamą podchodzi mu pod sam brzuch.',
+ f.jdCaught&&[35,'Pojutrze oddam, com ci wody dolał. W mleku, ma się rozumieć.']
+),(s,f)=>[
+ jdCollect(s,s.node),
+ !f.jdHush&&act(s,'jdCaught','Porównam śmietankę w bańce z tą w garnku.',D('Z garnka zbierasz pełną łyżkę kożucha. Z bańki, choćbyś się jak starała, wychodzi niecałe pół.',[35,'A ty byś dwie krowy za jedną wykarmiła?'],'Pawluk wylewa resztę do świńskiego koryta. Przynosi drugą bańkę i czeka, aż spróbujesz.'),{cost:15,relations:{Pawluk:-1}}),
+ !f.jdCaught&&act(s,'jdHush','„Daj dwadzieścia groszy i nic nie widziałam”.',D('Pawluk zdejmuje z gwoździa kapelusz i wyławia monetę zza potnika.',[35,'A jak piekarz pozna, to drugie dwadzieścia jemu?']),{cost:3,money:20,account:'Pawluk'}),
+ s.time>=jdAt(14,12,30)&&jdBills(s,f)[1],
+ s.day>=15&&jdDeal(s,'jdJoint','Umówię wspólny wóz z Pawlukiem. Mój udział to 5 gr dziennie.',D([35,'Wy dajecie owies, ja kobyłę. W razie czego pamiętaj, że to twoja matka ze mną gadała. Moja się jeszcze za karty gniewa.']),f.jdCaught?null:[0,12])
+]);
+jdScene('jdRose',1,'Pod progiem',(s,f)=>D(
+ 'Rozalia cedzi mleko przez płótno. Kiedy wykręca ostatnie krople, na dnie garnka wciąż prześwituje polewa.',
+ f.jdBlameRose?'Rozalia na twój widok odstawia mleko za drzwi. Zostaje na progu z wyciągniętą ręką.':f.jdSnake?'W szparze pod belką coś zaszeleściło. Rozalia podstawia pod próg spodek.':'Łyżkę z każdej miski odkłada na ukruszony spodeczek.'
+),(s,f)=>[
+ jdCollect(s,s.node),
+ !f.jdBlameRose&&act(s,'jdSnake','„Komu tak odejmujecie po łyżce?”',D([1,'A komuś ty u babki pod schodkiem mleko nosiła?'],['ja','Wężowi. Ale ja go ani razu nie widziałam.'],[1,'Za to on ciebie widział. Jak się wyniesie, zobaczysz, ile ci myszy w zimie zjedzą.']),{cost:5}),
+ !f.jdBlameRose&&act(s,'jdHerbs','Poproszę o coś na kaszel matki.',D('Rozalia odrywa od powały pęczek suszonych kwiatów. Na odchodnym prosi, żebyś zajrzała też do Tośki.',[1,'Już drugą noc mała przez sen rączkami odgania.']),{cost:8,add:['Suszony kwiat lipy'],flags:['jdCall']}),
+ !f.jdBlameRose&&f.jdWhistled&&act(s,'jdAskWind','„Słyszeliście kiedy, żeby pod kolanem kto gwizdał?”',D('Rozalia przestaje skubać miętę.',[1,'A odpowiedziałaś?'],f.jdAnswered?['ja','Raz.']:[1,'Ja tam na wszelki wypadek ust nawet do pacierza nie otwieram.']),{cost:5}),
+ s.time>=jdAt(14,12,30)&&jdBills(s,f)[2]
+]);
+jdScene('jdWidow',29,'Na palcach',(s,f)=>D(
+ 'Tośka otwiera ci boso. Zanim pozwoli wjechać wózkiem na podwórze, sama przytrzymuje psu pysk.',
+ !f.jdAdvance&&!f.jdWidowPaid&&[29,'Miałabyś dla mnie te czterdzieści groszy? Zanim aptekarz do miasta wróci.'],
+ f.jdAdvance&&'Na oknie obok łyżeczki stoi już buteleczka z karteczką od aptekarza.'
+),(s,f)=>[
+ jdCollect(s,s.node),
+ !f.jdWidowPaid&&act(s,'jdAdvance','Wypłacę Tośce 40 gr za czwartek z własnej kieszeni.',D('Tośka bierze pieniądze w garść. Dopiero teraz widzisz, że drugą ręką przez cały czas kołysała dziecko w zapasce.',[29,'Jakbyś w sobotę na noc mogła zajść… Jak mała zaczyna się dusić, to ja nie wiem, co robić.']),{cost:4,money:-40,account:'Tośka',flags:['jdCall'],relations:{Tośka:2}}),
+ act(s,'jdPromise',s.day===15?'„Co jej jest? Przyjść dziś na noc?”':'„Co jej jest? Przyjść jutro na noc?”',D([29,'Jak się kładzie, to prosi, żeby jej nie pozwolić zasnąć. A mnie się oczy same zamykają.']),{cost:5,flags:['jdCall']})
+]);
+function jdCartOptions(s,f){
+ if(s.time>=jdAt(14,12,30))return [];
+ const n=jdCount(f);
+ const paid=(money,extra={})=>({money,account:'Woźnica',cost:10,flags:['jdReturn'],...extra});
+ const grab={add:['Pilnik Kazika'],flags:['kazikClue','jdFileDone']};
+ return [
+  !f.jdReturn&&act(s,'jdSource','Spróbuję z każdej wczorajszej bańki osobno.',D('W trzech mleko już lekko podeszło śmietanką. Z czwartej wyławiasz rdzawą grudkę. Kiedy rozcierasz ją między palcami, na skórze zostaje zapach miedzi.',f.jdHelenaCan?'Wystarczy porównać obie czerwone tasiemki. To bańka Heleny.':'Rozwiązujesz czerwoną tasiemkę. Pod spodem zostało jeszcze wydrapane gwoździem W, które Franek postawił na obu bańkach matki.'),{cost:f.jdHelenaCan?5:15}),
+  !f.jdReturn&&owns(s,'Pokwitowanie za czwartek')&&act(s,'jdPaper','Pokażę mu kwit bez zastrzeżeń. Za cztery bańki należy się 1,80 zł.',D('Przykładasz palec do pieczątki. Woźnica odwraca kartkę, sprawdza jeszcze raz i woła do Józka.',[37,'Tyś ją tak gładko przechował?'],[31,'Zawsze noszę w czapce.'],[37,'A ja, durny, portfel kupiłem.']),paid(180,{cost:3,remove:['Pokwitowanie za czwartek']})),
+  !f.jdReturn&&act(s,'jdBargain','„Dobre mleko mieliście odebrać. Za trzy bańki proszę 1,35 zł”.',D([37,'A niech tam. Ale tę z czerwoną wstążką następnym razem sama wypijesz.'],'Wsypuje ci drobne do fartucha. Choćbyś oddała gospodyniom cały zarobek, do wczorajszego udoju musisz jeszcze dołożyć dwadzieścia pięć groszy.'),paid(135),f.jdSource?null:[0,12],D([37,'Piekarz mnie nie zapłacił. Mam ci z własnego dać?'],'Woźnica zatrzaskuje portfel. Zdejmuje wszystkie cztery bańki z wozu.'),paid(0,{flags:['jdReturn','miLost']})),
+  !f.jdReturn&&act(s,'jdThreat','„To chodźmy do sołtysa. Przy nim powiesz, kiedyś ostatnio szorował beczki”.',D('Woźnica ze złością wylicza całą należność. Potem zrzuca z kozła powróz, którym przywiązywał twoje bańki.',[37,'Od poniedziałku szukaj sobie innego.']),paid(180,{flags:['jdReturn','jdBroken'],relations:{Woźnica:-2}})),
+  !f.jdReturn&&act(s,'jdBlameRose','Obwinię Rozalię. Niech jej potrąci za jedną bańkę.',D('Woźnica oddaje ci pieniądze za trzy. Zanim zdążysz schować je do kieszeni, widzisz za wozem Rozalię. Przyszła odebrać pocztę.',[1,'Daj mi teraz mój grosz i więcej po mleko nie przychodź.']),paid(135,{flags:['jdReturn','jdBroken'],relations:{Rozalia:-3},village:'Rozalia wykreśliła Kłosów z dostaw.'})),
+  !f.jdReturn&&act(s,'jdRefuse','Odbiorę wczorajsze mleko bez zapłaty. Zerwę umowę.','Woźnica przekreśla rachunek. Przynajmniej do wieczora masz czas, żeby sprzedać dobre mleko we wsi.',paid(0,{flags:['jdReturn','miLost','jdBroken']})),
+  n>0&&!f.jdBroken&&!f.jdSold&&act(s,'jdLoad','Załaduję dzisiejsze bańki ('+n+'). Odbiorę '+zl(n*45-(f.jdHush&&f.jdPawlukCan?45:0))+'.',
+   f.jdHush&&f.jdPawlukCan?'Piekarz przysłał miarkę do sprawdzania mleka. Przy bańce Pawluka woźnica pokazuje ci, jak głęboko tonie. Odlicza o jedną stawkę mniej.':'Woźnica płaci za dzisiejszy udój przy załadunku. Prosi cię, żebyś jutro zawczasu dała znać, czy ma zajechać w poniedziałek.',
+   {cost:f.trustedJozek?10:20,money:n*45-(f.jdHush&&f.jdPawlukCan?45:0),account:'Piątkowy odbiór'}),
+  act(s,'jdFileSeen','Przyjrzę się, czym woźnica piłuje sprzączkę.',D('Kiedy przekłada pilnik do drugiej ręki, odsłania trzy karby. Ostatni jest głębszy. Właśnie na nim Kazikowi omsknął się nóż. Trzymałaś mu wtedy palec nad miednicą, żeby nie nakapał na świąteczne spodnie.',
+   f.trustedJozek?[31,'Jadźka? Mam już puszczać?']:'Woźnica przesuwa opuszkiem po spiłowanym brzegu i dmucha, żeby strącić opiłki.'),{cost:1}),
+  f.jdFileSeen&&!f.jdFileDone&&act(s,'jdFileAsk','„Skąd pan ma ten pilnik?”',D([37,'A co, kradziony?'],'Dopiero teraz podnosi głowę. Przez chwilę patrzy ci w twarz, po czym odwraca pilnik trzonkiem do góry.',[37,'Od tej waszej kowalki. Kupiłem, jak mi się oś złamała. A czemu pytasz?']),{cost:2,flags:['kazikClue']}),
+  f.jdFileAsk&&act(s,'jdFileWhen','„Którego to było roku?”',D([37,'A czekaj. Starsza mi się wtedy rodziła. We wrześniu skończyła trzy.']),{cost:2}),
+  f.jdFileAsk&&!f.jdFileDone&&act(s,'jdBorrow','Powiem mu, czyj to był pilnik. Poproszę do niedzieli.',D('Słucha, przeciągając bez końca rzemień przez palce.',[37,'Weź. W niedzielę u was przed sumą odbiorę.']),{cost:5,...grab,flags:[...grab.flags,'jdLoan']}),
+  f.jdFileAsk&&!f.jdFileDone&&act(s,'jdBuyFile','Odkupię go za osiem groszy.','Masz tak zgrabiałe palce, że woźnica sam musi rozwiązać węzełek na chustce.',{cost:3,money:-8,...grab}),
+  f.jdFileSeen&&!f.jdFileDone&&act(s,'jdSteal','Spróbuję schować pilnik do rękawa.','Podajesz woźnicy uzdę. Zanim się obejrzy, pilnik leży już na dnie koszyka.',{cost:1,...grab},[3,15],D([37,'A ty gdzie z tym?'],'Wyrywa ci pilnik i chowa go pod siedzeniem.'),{cost:2,flags:['jdFileDone','jdBroken'],relations:{Woźnica:-2}}),
+  f.trustedJozek&&!f.jdReturn&&act(s,'jdDelegate','Niech Józek odbierze za mnie 1,80 zł. W tym czasie przypilnuję konia.',D('Klacz ciągnie cię ku trawie. Za wozem Józek po raz trzeci liczy drobne.',[37,'Chłopcze, jak u mnie było sto osiemdziesiąt, to u ciebie też będzie.'],[31,'U mnie jest sto dziewięćdziesiąt.'],'Woźnica zaraz znajduje czas, żeby przeliczyć sam. Oddaje ci równo złoty osiemdziesiąt.'),paid(180,{cost:8,remove:['Pokwitowanie za czwartek'],relations:{Józek:1}})),
+  jdFound(f)&&jdWalk('Zostawię wózek pod gruszą i pobiegnę do Hanki.','jdForge',10)
+ ];
+}
+jdScene('jdCart',58,'Przy pękniętej sprzączce',(s,f)=>D(
+ s.time>=jdAt(14,12,30)?'Pod gruszą zostały dwa mokre ślady po kołach.':f.jdReturn?'Woźnica ma jeszcze odebrać pocztę. O wpół do pierwszej ruszy, choćby deszcz lał jak z cebra.':'Woźnica zsuwa na brzeg wozu cztery wczorajsze bańki. Klacz raz po raz kładzie uszy, kiedy po sprzączce uzdy zgrzyta pilnik.',
+ !f.jdReturn&&s.time<jdAt(14,12,30)&&[37,'Piekarz za wczorajsze nie płaci. Masz, spróbuj. Ja już całą drogę mam w gębie, jakbym miedziaka ssał.'],
+ s.time<jdAt(14,12,30)&&f.jdFileSeen&&!f.jdFileDone&&'Woźnica odłożył pilnik na koźle. Z miejsca, w którym stoisz, możesz dosięgnąć rękojeści.'
+),jdCartOptions);
+
+jdScene('jdField',52,'Tam, gdzie trawa jeszcze zielona',(s,f)=>D(
+ 'Na drodze do pastwiska mijasz rząd dziecięcych koszul rozwieszonych między dwoma słupkami wojskowego płotu. Wysoko nad praniem, w szerokiej szczelinie pod kolanem Klęcznika, jaskółki pobudowały sobie gniazda.',
+ f.jdSafe?'Przy płocie został już tylko odcisk racic w błocie.':'Na trawie osiadł szron. Helena mocuje się z furtką. Przy samej rurze, tam gdzie Łaciata wsadza łeb w otwór po wyrwanej płycie, kępy sięgają ci po kolana.',
+ f.jdWater&&'Od wodopoju ciągnie się wzdłuż ogrodzenia ścieżka. Po paru krokach wszystkie racice skręcają w lewo. Prosto przez trawę idzie jeden ślad po ciężkim bucie.'
+),(s,f)=>[
+ act(s,'jdWater','Sprawdzę, skąd krowa pije.',D('Woda w zagłębieniu pancerza jest ciepła. Przy dnie pod palcem rozsypuje się rdzawy osad. Na drugim końcu zbiornika, między łodygami, leżą brzuchem do góry dwa szpaki.',f.jdSource&&'Wycierasz palce o fartuch. Zostały takie same smugi jak po płukaniu bańki Heleny.'),{cost:10}),
+ !f.jdSafe&&act(s,'jdLure','Wyprowadzę Łaciatą, podtykając jej garść koniczyny.','Zwierzę podąża za dłonią, póki nie dochodzicie do jasnej smugi w trawie. Musisz obejść ją szerokim łukiem. Przy furtce Helena przejmuje od ciebie postronek.',{cost:f.jdCow?10:25,flags:['jdSafe','miSaved'],relations:{Helena:2},village:'Helena przepędziła Łaciatą nad rzekę.'}),
+ !f.jdSafe&&act(s,'jdPull','Chwycę za postronek i odciągnę ją od wody.','Krowa cofa się tak gwałtownie, że obie siadacie z Heleną w mokrej trawie.',{cost:4,flags:['jdSafe','miSaved'],relations:{Helena:1}},[2,12],D([16,'Puść!'],'Sznur obdziera ci skórę z dłoni. Nim Helena zdoła złapać krowę, Łaciata zdążyła przejść przez kapustę Pawluka.'),{cost:20,hp:-1,flags:['jdSafe','jdDamage'],relations:{Pawluk:-1}}),
+ f.jdWater&&act(s,'jdTrack','Obejdę jasną smugę i poszukam drugiego końca ścieżki.',D('Za słupkiem znajdujesz skórzany futerał z wąskim przecinakiem. Skóra w środku jest sucha, choć padało całą środę.',noticed(s,'jdCarves',[4,15])&&'Obracasz trzonek ku słońcu. Na wytartej stronie, tuż przy skuwce, dostrzegasz trzy karby. Ostatni aż do żelaza.'),{cost:20,flags:s.hidden.jdCarves?['jdMark']:[]}),
+ f.jdTrack&&!f.jdLeft&&act(s,'jdTake','Schowam przecinak na dnie koszyka.','Czubek wystaje przez wiklinę. Owijasz go chustką, póki nikt nie patrzy.',{cost:2,add:['Przecinak z pastwiska']}),
+ f.jdTrack&&!f.jdTake&&act(s,'jdLeft','Zostawię narzędzie tam, gdzie leżało.','Nakrywasz futerał liściem łopianu. Pod wieczór może tu ktoś po niego wrócić.',{cost:1}),
+ f.jdTrack&&!f.jdSafe&&!f.jdLeft&&act(s,'jdShow','Zawołam Helenę. „Poznajesz?”',D('Helena wyciera kciukiem skuwkę.',[16,'Sawicki tak nacina. Stary. Jak mi dorabiał dyszel, też trzy wyciął.']),{cost:5,flags:['jdMark'],facts:jdFact(s,'chisel','Helena')}),
+ f.jdLeft&&s.day>=15&&act(s,'jdGone','Sprawdzę pod łopianem.','Liść leży odwrócony ogonkiem do płotu. Po futerale została sucha plama.',{cost:6,flags:['kazikClue']})
+]);
+jdScene('jdBolek',6,'Przy oknie',(s,f)=>D(
+ f.jdCreamSale?'Pusta bańka już nie ciąży. Bolek znika w kuchni ze śmietaną.':f.jdSelf?'Chustka wrzyna ci się w dłoń. Za mąką nie ma już nikogo.':f.jdMend?'Pałąk trzyma się na kawałku drutu. Ostrożnie podnosisz bańkę.':
+ 'Kiedy stawiasz śmietanę na parapecie, ucho bańki zostaje ci w ręku. Chcesz podtrzymać mokry spód kolanem, ale w progu stoją już dwa worki mąki. Za nimi poznajesz czapkę Stacha.'
+),(s,f)=>[
+ !f.jdCreamSale&&!f.jdSelf&&act(s,'jdMend','„Stachu, weźże przytrzymaj, bo mi się wszystko wyleje”.',D('Stach podpiera bańkę kolanem, ty przewlekasz chustkę przez pałąk. Razem naciągacie drut.', ['ja','Tylko mi powiedz, czy do domu doniosę.'],[10,'Jak nie doniesiesz, to jutro będę z tobą mleko nosił.']),{cost:8,relations:{Stach:1}}),
+ !f.jdCreamSale&&!f.jdMend&&act(s,'jdSelf','Owinę ucho chustką. Nie będę go wołać.','Gdy odstawiasz bańkę, za workami rozlega się potężne kichnięcie i trzaskają tylne drzwi.',{cost:5}),
+ f.jdMend&&(f.jdFileSeen||f.jdMark)&&act(s,'jdAskStach','„Stachu, kto jeszcze znaczył narzędzia tak jak Kazik?”',D('Stach przeciąga kciukiem po urwanym nicie, aż zaczyna mu z palca kapać krew.',[10,'A spytaj u kołodzieja. Ja tam tylko po drut chodziłem.']),{cost:3,facts:jdFact(s,'marks','Stach')}),
+ act(s,'jdCreamSale','Oddam Bolkowi śmietanę za 25 gr.','Bolek zlewa śmietanę do miski i wkłada ci pieniądze w suchą dłoń. Pustą bańkę możesz już nieść pod pachą.',{cost:4,money:25,account:'Bolek',flags:['jdBolekLeft']})
+]);
+const jdMemories=[
+ ['jdFirst','Jak to z nami było',[
+  ['jdGears','Przy maszynce do strzyżenia owiec.','Kiedy pierwszy raz pozwolił ci złożyć przekładnię, zostały ci dwie śrubki. Kazik rozebrał maszynkę jeszcze raz. Jemu zostały trzy.'],
+  ['jdHay','Przy sianie, kiedyśmy się założyli o ostatnią kopę.','Wjechałaś na samą górę z widłami, bo Kazik za nic nie chciał uwierzyć, że sama ułożysz jeszcze jedną warstwę.',2],
+  ['jdLocal','Nad rzeką, na naszej ścieżce.','Nad wodą gwizdał dwa razy krótko, raz długo. Kiedy ojciec nauczył się odpowiadać, musieliście zmienić ścieżkę.'],
+  ['jdDress','Przyszedł, żebym mu opatrzyła rękę.','Żebyś mu mogła zawiązać bandaż, przytrzymywał koniec zębami. A tyś go właśnie wtedy spytała, czy cię odprowadzi.'],
+  ['jdThief','Przyłapałam go na kradzieży.','Widzisz jeszcze te dwa jabłka pod koszulą. Trzecie oddał z własnej woli, kiedy obiecałaś nie wołać ojca.',4]
+ ]],
+ ['jdLast','Ostatni wieczór',[
+  ['jdQuarrel','Pokłóciliśmy się o pieniądze.','Na stole zostały dwie kupki monet. Rano matka przesunęła je razem i spytała, czy można już nakryć do śniadania.'],
+  ['jdUrged','To ja go namówiłam, żeby poszedł.','Obiecywali tyle, ile za pół roku roboty. Jeszcze mu wsunęłaś pod gazetę pajdę z serem, żeby nie musiał wracać na obiad.'],
+  ['jdVow','Obiecał mi, że już nie pójdzie po złom.','Trzymał cię za nadgarstek, gdy ci to mówił. Do rana został na nim ślad smaru.'],
+  ['jdOther','Myślałam, że chodzi do innej.','Wyprałaś mu koszulę w zimnej wodzie, a obcego zapachu i tak nie dało się wywabić. Jeszcze dziś poznałabyś te perfumy.'],
+  ['jdTown','Chciał, żebyśmy wyjechali. Odmówiłam.','Miał już nawet adres stancji. Zasłonił palcem cenę, żebyś najpierw zobaczyła, że są dwa okna.'],
+  ['jdKnew','Wiedziałam, w którą stronę poszedł.','Na mące rozsypanej po stolnicy wykreślił drogę na Biel. Kiedy przyszli po niego ludzie, matka właśnie wałkowała ciasto.']
+ ]],
+ ['jdAfter','Pierwsza zima bez niego',[
+  ['jdPaths','Sama chodziłam po wrakach.','Zanim spadł śnieg, znałaś już każdą suchą kępę między groblą a olszyną.'],
+  ['jdRite','Poszłam do Rozalii.','Przyniosłaś jej jego grzebień. Nauczyła cię wiązać węzły na czerwonej nitce.'],
+  ['jdLetters','Pisałam do wojska.','Odpowiedź przyszła po Wielkanocy. Na kopercie dopisano ołówkiem, żeby drugi raz w tej sprawie nie pisać.'],
+  ['jdAccused','Winiłam Stacha.','Wylałaś mu pod nogi całe wiadro pomyj. Stach zdjął czapkę i stał tak długo, aż musiałaś go ominąć.'],
+  ['jdSoldTools','Sprzedałam jego narzędzia.','Za dwa dłuta i hebel kupiłaś naftę na całą zimę. Rachunek jest jeszcze w zeszycie.'],
+  ['jdSuitor','Przez jakiś czas przychodził do mnie inny.','Przestał, kiedy przy matce zawołałaś go imieniem Kazika. Od tamtej pory, gdy mijacie się pod kościołem, pierwszy zdejmuje czapkę.']
+ ]]
+];
+for(const [id,title,choices] of jdMemories){
+ jdScene(id,9,title,()=>D('Ręce same skubią pióra. Póki kobiety spierają się, która z nich co widziała, możesz wrócić myślą do tamtych dni.'),
+ (s,f)=>[...choices.map(([key,label,reply,stat])=>!f[id]&&act(s,key,label,reply,{cost:3,flags:[id],stats:stat==null?{}:{[stat]:1},
+  add:key==='jdLetters'?['Odpowiedź z wojska']:key==='jdRite'?['Czerwona nić']:[],relations:key==='jdAccused'?{Stach:-1}:{}})),
+  go('Wrócę do rozmowy przy stole.','jdDown')]);
+}
+jdScene('jdDown',86,'Darcie pierza',(s,f)=>D(
+ f.jdFeathers?'Helena przesuwa w twoją stronę miskę. Z kuchni co chwila dobiega chlupot. Franek od godziny myje tę samą łyżkę, żeby być w zasięgu głosu.':
+ 'Helena usadziła Franka przy piecu i kazała mu pilnować kota. Kiedy wchodzisz, kot siedzi na ławie, a Franek spod stołu wyciąga jedno po drugim pióra, które przykleiły się do ogona.',
+ f.jdWladTalk&&!f.jdQuiet&&'Rozalia czeka, aż sama zechcesz coś dodać.'
+),(s,f)=>[
+ act(s,'jdFeathers','Przysiądę się do Heleny. Pomogę jej z pierzyną.',D('Przez pierwszą godzinę dowiadujesz się, za ile Pawluk sprzedał prosięta i ile z tego przyznał się żonie. Obie sumy podaje ci Rozalia. W połowie drugiej miski rozmowa schodzi na to, komu będą potrzebne pierzyny.',[16,'Jadźka, a Władek jeszcze do was zachodzi?'],['ja','Do nas?'],[1,'Jakby do twojej matki przychodził, to by tak długo na progu nie stał.']),{cost:60,relations:{Helena:1}}),
+ f.jdFeathers&&act(s,'jdWladTalk','„Matka mu dała pokrywkę do wyklepania. To jak ma oddać? Przez okno?”',D([16,'Mojej jeszcze nie oddał, a jeszczem mu przed żniwami zaniosła.'],[1,'Helka, a masz ty w domu pannę na wydaniu?'],'Helena celuje w nią garścią puchu. Dostało się głównie tobie.','Rozalia wyciąga ci z włosów piórko.',[1,'A pamiętasz, jak tamten pierwszy raz przyszedł?'],[16,'Z matką był.'],[1,'A gdzie tam. Matka dopiero na zapowiedzi przyjechała.']),{cost:5}),
+ ...jdMemories.map(([id,title])=>f.jdWladTalk&&!f[id]&&go('Przypomnę sobie · '+title.toLowerCase()+'.',id)),
+ f.jdLast&&!f.jdQuiet&&!f.jdLie&&act(s,'jdTell','Powiem im, co było ostatniego wieczoru.',D(['ja',jdMemories[1][2].find(([key])=>f[key])[1]],'Helena wysyła Franka po drwa. Kiedy chłopiec zamyka drzwi, przesiada się na twoją stronę ławy.',[16,f.jdUrged?'Jadźka, a skądeś ty mogła wiedzieć?':f.jdOther?'I przez te cztery lata ani jedna się o niego nie spytała?':f.jdTown?'A mnie mówił, że już wam nawet izbę znalazł.':f.jdKnew?'To dlategoś nas od razu na groblę gnała?':f.jdVow?'A mnie tego samego dnia prosił, żebym pożyczyła mu sznura.':'A ja jeszcze rano przyszłam do ciebie po te głupie trzy grosze za jaja.']),{cost:15,facts:jdFact(s,'lastEvening','Helena','Rozalia','Franek'),relations:{Helena:1}}),
+ f.jdWladTalk&&!f.jdTell&&!f.jdQuiet&&act(s,'jdLie','Skłamię, że Kazik wyjechał do pracy w Warszawie.',D('Helena odrywa oczy od miski.',[16,'A jego matka wie?'],[1,'Helka, zostaw. Sama jej powie, jak będzie chciała.']),{cost:5,facts:jdFact(s,'warsawRumour','Helena','Rozalia')}),
+ f.jdWladTalk&&!f.jdQuiet&&act(s,'jdWish','„Żeby tak choć raz jeszcze usłyszeć, jak do mnie mówi”.',D('Nikt ci nie odpowiada. Gdy wychodzisz po powietrze, na schodku przysiada obok ciebie Tośka.',[29,'We wtorek po ciemku zbieramy się u mnie na modlitwę. Jakbyś chciała, to przyjdź. Tylnymi drzwiami.'],'Wsuwa ci w rękę obrazek. Pod spodem ktoś odbił na czerwono jaskółkę.'),{cost:10,add:['Obrazek z jaskółką'],facts:jdFact(s,'wish','Tośka')}),
+ f.jdWladTalk&&act(s,'jdQuiet','Zajmę się pierzem. Nie chcę o tym mówić.','Rozalia strąca ci z kolan puch, podaje nową garść piór i wraca do prosiąt Pawluka.',{cost:10}),
+ f.jdFeathers&&!f.jdFeeling&&act(s,'jdWaitLove','Przyznam przed sobą, że jeszcze czekam.','W oknie nad miską widzisz swoje odbicie. W ciemności za szybą wypatrujesz drugiej twarzy.',{cost:2,flags:['jdFeeling']}),
+ f.jdFeathers&&!f.jdFeeling&&act(s,'jdAngry','Wciąż mam mu za złe, że poszedł.','Łamiesz w palcach stosinę. Po czterech latach dalej kłócisz się z nim o to samo.',{cost:2,flags:['jdFeeling']}),
+ f.jdFeathers&&!f.jdFeeling&&act(s,'jdMourn','Pozwolę sobie pomyśleć, że nie wróci.','Odsuwasz miskę. Pierwszy raz od dawna, myśląc o przyszłym lecie, liczysz, ile będzie roboty na dwie pary rąk.',{cost:2,flags:['jdFeeling']})
+]);
+function jdAtHome(s,f){
+ return [
+  s.time>=jdAt(14,12,30)&&go('Otworzę zeszyt z rozliczeniami.','jdBook'),
+  s.time>=jdAt(14,12,30)&&s.day===14&&(!f.jdReturn||f.miLost)&&act(s,'jdResell','Rozniosę trzy dobre bańki z wczoraj po wsi za 90 gr.','Z każdej bańki sprzedajesz po trochu na zsiadłe. Tę, w której na dnie został rdzawy proszek, odstawiasz do mycia. Czerwoną tasiemkę Heleny zachowujesz.',{money:90,cost:120,flags:['jdSource'],account:'Gospodynie'}),
+  s.time>=jdAt(14,12,30)&&s.day===14&&!f.jdLoad&&jdCount(f)>0&&act(s,'jdSold','Przerobię na ser dzisiejszy udój. Za każdą bańkę dostanę 35 gr.','Janina przynosi płótno do odciśnięcia sera. Kiedy wieszasz ostatni rożek, pod oknem stoją już kupcy od młyna.',{cost:100,money:35*jdCount(f),account:'Młyn'}),
+  f.jdLie&&s.day>=15&&act(s,'jdRumour','„Mamo, skąd wiesz o Warszawie?”',D([30,'Pawlukowa przyszła. Radzi, żeby z nim Józka na termin posłać.'], 'Matka pokazuje ci na stole zawiniątko z dwiema koszulami chłopca.'),{cost:5,relations:{Janina:-1}}),
+  s.time>=jdAt(15,6)&&go('Ustalę, kto w poniedziałek zabierze mleko.','jdTransport')
+ ];
+}
+function jdBalance(f,id){
+ return jdOwed(f,id)+(f[id+'Can']&&!f[id+'Fri']?40:0);
+}
+function jdLedger(f){
+ return jdFarms.map(([id,n])=>n+' · '+jdBalance(f,id)+' gr').join('   ');
+}
+jdScene('jdBook',19,'W zeszycie',(s,f)=>D(
+ 'Każdej zagrodzie obiecałaś po czterdzieści groszy za bańkę. Zaznaczasz osobno czwartkowe należności i to, co zabrałaś w piątek. Na kartce zostało do wypłaty razem:',
+ jdLedger(f),!f.jdLoad&&!f.jdSold&&jdCount(f)>0&&'Za piątkowy udój nikt jeszcze nie zapłacił.'
+),(s,f)=>[
+ ...jdBills(s,f),...jdFarms.map(([id,n])=>f[id+'Can']&&act(s,id+'Fri','Odniosę za piątek 40 gr · '+n+'.','Po powrocie do domu wykreślasz kolejną należność z piątkowej kolumny.',{cost:15,money:-40,account:n,relations:{[n]:1}})),
+ go('Zamknę zeszyt.',s.day===16?'jdSunday':'jdHome')
+]);
+function jdExtra(s,f,open,night){
+ return [
+  open&&jdWalk('Pójdę po zakupy.','jdShop',10),
+  s.day===15&&open&&jdWalk('Zobaczę, dokąd da się dojść groblą na Biel.','jdBiel',f.jdPaths?25:60),
+  s.day===15&&s.time>=jdAt(15,13)&&open&&jdWalk('Zapytam na plebanii o nowego wikarego.','jdPriest',15),
+  s.day===15&&!night&&jdWalk('Poszukam Stacha w wiatraku.','jdMill',25),
+  s.day===15&&jdWalk('Zajrzę do starej mleczarni.','jdDairy',10),
+  s.day===15&&s.time>=jdAt(15,18)&&!night&&!f.jdSuitChoice&&jdWalk('Wrócę do domu na kolację. Władek miał przynieść pokrywkę.','jdSuit',5),
+  night&&f.jdCall&&jdWalk('Zmienię Tośkę przy małej.','jdNight',10),
+  night&&jdWalk('Pójdę pod Klęcznik po ciemku.','jdWhistle',f.jdLocal?12:25)
+ ];
+}
+jdScene('jdSunday',85,'Przed sumą',(s,f)=>D(
+ 'Matka wygładza na stole wyprasowaną chustkę. Przez okno widzisz, jak pod gruszą woźnica poprawia popręg. Przed południem odjedzie.',
+ 'Należności za oba dni. '+jdLedger(f),
+ f.jdCarrier?'Masz już umówiony transport na poniedziałek.':'Jeśli nikt nie zabierze jutro mleka, gospodynie zaczną szukać innego odbiorcy.',
+ f.jdLoan&&!f.jdGiveBack&&'Przy każdym ruchu pilnik stuka o dno koszyka. Umówiłaś się, że dziś go oddasz.'
+),(s,f)=>[
+ s.time<=jdAt(16,11,50)&&jdFarms.some(([key])=>jdBalance(f,key))&&go('Sprawdzę, ile jeszcze muszę wypłacić.','jdBook'),
+ s.time<=jdAt(16,11,58)&&(!f.jdCarrier||f.jdLoan&&!f.jdGiveBack)&&go(f.jdCarrier?'Odniosę woźnicy pożyczony pilnik.':'Podejdę do woźnicy i ustalę warunki transportu.','jdTransport'),
+ s.time<=jdAt(16,11,52)&&go('Mam jeszcze czas. Wrócę na drogę.','jdRoad'),
+ C(s.time<jdAt(16,11)?'Dokończę obrządek i pójdę na sumę. Na targ wyjdę w południe.':'Pójdę pod kościół. Zostanę do końca sumy.','plac',D(
+ s.time<jdAt(16,11)&&'Zanim ostatnia wyparzona bańka obeschnie na płocie, od kościoła dolatuje pierwsze bicie dzwonu. Matka czeka już przy furtce.',
+ 'Wylewający się z kościoła tłum przyciska was z Heleną do płotu. Helena bierze cię pod rękę.',
+ f.jdCarrier?[16,'Mój znów pod wierzbą stoi. Jakby ci kiedy wozu zabrakło, to go pytaj.']:[16,'A jakby ci mój woził to mleko?'],
+ ['ja','A twój wie, że go najmujesz?'],[16,'Nie. I niech mu która powie, że ode mnie zaczęłaś, to się wyprę.'],
+ f.wladekHope&&'Władek dopiero gdy matka odwraca głowę, macha ci czapką zza wozu.'),{cost:jdAt(16,12)-s.time,visit:'kosciol'})
+]);
+
+jdScene('jdForge',2,'U kowala',(s,f)=>D(
+ f.jdRepair?'W nowym nicie lśni jeszcze ślad po młotku.':'Pod ścianą kuźni stoi rząd baniek z urwanymi uchami. Władek każdą podpisał kredą. Na waszej pokrywce jest imię matki.',
+ f.miSawClasp?'Hanka zgarnia z kowadła resztki skóry.':'Hanka wysypuje na fartuch zawartość szuflady. Wybiera gwoździe, przy których ocalały łebki.'
+),(s,f)=>[
+ ...personal(s,'kuznia').filter(c=>c?.topic==='miFile'),
+ act(s,'jdRepair','Poproszę o nowy nit do bańki za 10 gr.',D(f.jdMend&&[32,'Drut ci jeszcze potrzyma. Do pierwszego dołka.'],'Władek podsuwa ci pod nogi pieniek. Siadasz i trzymasz bańkę, aż zaklepie nit od środka.'),{cost:15,money:-10,account:'Władek'}),
+ (jdFound(f)||f.jdTake)&&act(s,'jdWlad','„Władziu, a ty po czym poznasz robotę Kazika?”',D([32,'Daj lewą rękę.'],'Wsuwa ci w dłoń swój przecinak. Żeby położyć kciuk w zagłębieniu na trzonku, musisz obrócić ostrze do siebie.',[32,'A u niego by ci od razu pasowało. Pamiętasz, jak się we dwóch przy stole zawsze łokciami trącaliśmy?']),{cost:5,facts:jdFact(s,'marks','Władek')}),
+ f.jdTake&&f.jdWlad&&act(s,'jdGrip','Sprawdzę, jak mi leży w lewej ręce przecinak z pastwiska.','Wcięcie wypada dokładnie pod kciukiem. Kiedy próbujesz odłożyć przecinak, Władek prosi, żebyś pokazała go jeszcze staremu Sawickiemu.',{cost:2,flags:['jdMark']})
+]);
+jdScene('jdWheel',87,'U Sawickich',(s,f)=>D(
+ s.visited.izba?'Pod ławą jest już czysto. Z pieca w kuchni ciągnie zapachem palonego jałowca. Stary przyłożył ucho do piasty i stuka młotkiem po szprychach.':f.jdRacuchy||f.miGift?'Sawicki odstawia miotłę i bierze się za koło. Od pierwszego uderzenia młotka na półce brzęczą szklanki.':'Przez otwarte drzwi warsztatu wpada na podwórze wąski strumień wiórów. Sawicki wygania je miotłą spod ławy, żona zbiera do zapaski na podpałkę.',
+ f.jdSecret?'W oknie na górze porusza się firanka.':f.jdFatherKey&&f.jdAccess?'Ojciec Kazika czeka przy schodach.':f.jdAccess?'Sawicka zostawiła ci klucz w drzwiach na górę.':f.jdIntruder?'Sawicka zerka co chwila na schody.':f.jdRacuchy?[84,'Jeszcze ci dołożyć?']:[84,'Jadłaś co? Zostało mi parę racuchów.']
+),(s,f)=>[
+ act(s,'jdRacuchy','Usiądę z nią na progu. „A wy ze mną nie zjecie?”',D('Wybiera najmniejszy, odrywa spieczony brzeg i kładzie ci na talerzu. Zawsze tak robiła, odkąd raz się przyznałaś, że te brzegi wolisz od środka.',f.jdLie?[84,'Mnie też mogłaś powiedzieć o tej Warszawie. Czy ja muszę od Pawlukowej słuchać, co z moim dzieckiem?']:[84,'Władkowa matka pytała, czy ci jeszcze co z wyprawy szyję. A jej co do tego?']),{cost:15,relations:{Sawicka:1}}),
+ owns(s,'Koszula ślubna')&&act(s,'miGift','„Uszyłam dla Kaźka. Może by ojciec nosił?”',D('Stary przymierza kołnierz pod brodą. Żona zdejmuje mu okulary, żeby tasiemka nie zaczepiła o zausznik.',f.jdBundle?[84,'Rękaw mu sama wszyję.']:[33,'Na święta będzie jak znalazł.']),{cost:8,remove:['Koszula ślubna'],relations:{Sawicka:1,Sawicki:1}}),
+ f.jdTrack&&act(s,'jdFather',f.jdMark?'„Panie Sawicki, ileście takich przecinaków zrobili? Z trzema karbami?”':'„Panie Sawicki, a przecinaki do blachy też u was robili?”',D([33,'Młody robił. Ja mu tylko po trzy karby nacinałem, żeby było wiadomo, skąd brał.'],'Miotłą wskazuje ci sufit nad warsztatem.',[33,'Zajrzyj, może tam który został.']),{cost:5,flags:['jdMark']}),
+ !f.jdIntruder&&act(s,'jdKey','„Mogłabym wziąć z góry swoje poszewki?”',D('Sawicka zdejmuje klucz ze sznurka przy pasku. Na schodach przystaje.',[84,'Tylko mi, dziecko, nie ściel łóżka. Jak on wstał, tak leży.']),{cost:5,flags:['jdAccess']},f.miGift||f.jdRacuchy&&!f.jdLie?null:[0,14],D([84,'Ja ci zniosę. Kiedy indziej.'],'Palcami szuka pod fartuchem klucza. Sawicki odwraca się do okna.'),{cost:3}),
+ f.jdKey&&!f.jdAccess&&!f.jdIntruder&&act(s,'jdFatherKey','Poproszę Sawickiego, żeby poszedł ze mną.',D([33,'A jak mi potem całą noc przepłacze, to też tu ze mną posiedzisz?'],'Czeka, aż skiniesz głową. Idzie pierwszy.'),{cost:15,flags:['jdAccess']},f.miGift||f.jdFather?null:[0,15],'Odkłada miotłę i zamyka drzwi warsztatu.',{cost:4}),
+ !f.jdAccess&&act(s,'jdIntruder','Spróbuję wejść przez okno z dachu szopy.',D('Kiedy opierasz kolano na parapecie, pod oknem słychać kroki. Czekasz, aż przejdą, i zsuwasz się na podłogę.'),{cost:25,flags:['jdAccess','jdSecret']},[3,16,'Lina'],D('Spod stopy wylatuje gont. Sawicka czeka już na dole.',[84,'A ja się tyle czasu cieszyłam, że chociaż ty do mnie zachodzisz.']),{cost:20,relations:{Sawicka:-3}}),
+ f.jdAccess&&go('Zajrzę do izby Kazika.','jdRoom')
+]);
+jdScene('jdRoom',88,'Po jego stronie stołu',(s,f)=>D(
+ 'Na szerokim łóżku pierzyna jest odrzucona pod ścianę. Kiedyś, gdy pokazywał ci, ile tu będziecie mieli miejsca, oboje położyliście się w butach. Ty od okna, żebyś rano mogła wstać do krów, nie budząc Kazika.',
+ f.jdDesk?'Między deskami blatu bieli się kant złożonej kartki.':'Pod oknem stoi stół. Jedną nogę Kazik podparł kawałkiem elementarza.'
+),(s,f)=>[
+ act(s,'miWardrobe','Otworzę kufer z wyprawą.',D('Pięć poszewek nosi już twoje niedoszłe inicjały. Na szóstej, gdzie miało być S, została plamka rdzy po igle. Pod płótnem leży zwijak na narzędzia. Po pilniku z trzema karbami został rudy ślad.',owns(s,'Pilnik Kazika')&&'Ząbki pilnika od woźnicy wchodzą w odciski na skórze.'),{cost:12}),
+ act(s,'jdPresent','Odwinę z papieru zawiniątko na mojej połowie łóżka.',D('W drewnianym grzebieniu brakuje jeszcze kilku zębów. Na grzbiecie Kazik zdążył wyciąć obie wasze jaskółki. Z papieru sypią ci się na kolana drobne strużyny.'),{cost:4,add:['Niedokończony grzebień']}),
+ act(s,'jdTwin','Przejrzę narzędzia w skrzynce pod stołem.',D('Na dnie leży przecinak z trzema nacięciami. Trzecie sięga żelaza.',f.jdTake?'Kładziesz oba obok siebie. Nawet wytarcie pod kciukiem wypada w tym samym miejscu.':f.jdMark?'Taki sam widziałaś na pastwisku.':f.jdTrack?'Ten z pastwiska był podobnej długości. Nie przyjrzałaś się wtedy trzonkowi.':'Odciskasz karby na kawałku papieru.'),{cost:20,add:['Odcisk trzech karbów']}),
+ act(s,'jdDesk','Przeszukam stół i przejrzę papiery w szufladach.',D('Musisz wyjąć obie szuflady, żeby dostać się do papierów za nimi. Na odwrocie rysunków przegubu ktoś zapisywał wagę złomu i otrzymane sumy. Na trzech dowodach nadania powtarza się ten sam adres na warszawskiej Pradze.',f.jdGears&&'Na ostatnim szkicu rozpoznajesz przekładnię z waszej maszynki do strzyżenia. Tu jest wielkości koła od wozu.'),{cost:f.jdGears?60:95,add:['Rysunki Kazika','Adres odbiorcy w Warszawie']}),
+ f.jdDesk&&act(s,'jdNote','Wyciągnę kartkę spomiędzy desek.','Na skrawku papieru ktoś równym, szkolnym pismem zapisał prośbę do Kazika. „Za ten pierwszy kurs weź sobie, a ja za drugi. Tylko matce powiedz, że do młyna”. Pod spodem, przy trzech krzyżykach, widnieje kogutek Janka Wyrzyka. Atrament rozlał się po dacie, ale rok jeszcze widać. Cztery lata temu.',{cost:4,add:['Stary list Janka']}),
+ go('Zejdę do warsztatu.','jdWheel')
+]);
+jdScene('jdShop',62,'Kram przy studni',()=>D('Kupiec spuścił już jedną połę budy. Pod drugą, między szpulkami nici a tytoniem, leżą resztki towaru z ostatniego jarmarku.'),(s,f)=>[
+ !owns(s,'Lina')&&act(s,'jdLine','Kupię za 60 gr konopną linę.','Kupiec pozwala ci samej odmierzyć powróz. Kiedy zwijasz go na łokciu, w środku zostaje ci dość miejsca na koszyk.',{cost:5,money:-60,add:['Lina'],account:'Kram'}),
+ !owns(s,'Latarnia')&&act(s,'jdLamp','Wezmę latarnię z naftą za 70 gr.','Kupiec zapala knot i każe ci dmuchać przez szparę pod szkiełkiem. Płomień ani drgnie.',{cost:5,money:-70,add:['Latarnia'],account:'Kram'}),
+ !f.jdCarrier&&act(s,'jdNews','Wypytam czekające w kolejce kobiety, kto teraz jeździ do Łomży.','Pawlukowa sprowadza z miasta sól. W poniedziałek jej brat jedzie tam z pustym wozem. Przez niedzielę zastaniesz go pod gruszą.',{cost:8})
+]);
+jdScene('jdBiel',74,'Koniec grobli',(s,f)=>D(
+ 'Na starym trakcie, przed samym zakrętem, kończą się ślady kół. Dalej po obu stronach grobli leżą w rowie martwe szpaki. Jednego zauważasz dopiero wtedy, kiedy trącasz go noskiem buta.',
+ f.jdCross&&'Przy każdym przełknięciu śliny boli cię aż za uchem.'
+),(s,f)=>[
+ act(s,'jdBank','Obejdę rozlewisko od strony olch.','Przy ostatniej olsze wisi kawałek uprzęży. Pod spodem zauważasz ślady wąskich kół, które schodzą z traktu prosto w sitowie.',{cost:f.jdPaths?20:55,flags:['jdDetour']}),
+ act(s,'jdCross','Zaryzykuję przejście przez wyrwę w grobli.',D('Po drugiej stronie widzisz resztki wojskowego pomostu. Na świeżo wymienionej desce wóz zostawił dwa mokre pasy. W drodze powrotnej krew z nosa kapie ci na bluzkę.'),{cost:35,hp:-1,flags:['jdBridge']},owns(s,'Lina')&&f.jdDetour?null:[3,f.jdDetour?12:16,'Lina'],'Ziemia osuwa się pod tobą. Wyciągasz nogę z mułu dopiero za trzecim razem. Kiedy wracasz pod olchy, masz pełne usta krwi.',{cost:60,hp:-2,san:-1})
+]);
+jdScene('jdPriest',28,'Pod kuchennym oknem',()=>D('Józefa wyjmuje ze skrzynki butelki po śmietanie. Z piętra dochodzi odgłos przesuwania łóżka.'),(s,f)=>[
+ act(s,'jdClerk','„Pani Józefo, przyjechał już ten nowy?”',D([28,'A co, i ty już z metryką?'],['ja','Chciałam się poradzić w sprawie listu.'],[28,'To zajdź po sumie. Dziś tu każdy z jedną sprawą i każdy na chwileczkę.']),{cost:4}),
+ (f.jdLetters||f.jdDesk)&&act(s,'jdPost','Pokażę Józefie adres na papierach.',D('Józefa odczytuje na głos nazwę ulicy i woła przez okno, żeby przynieśli jej okulary.',[28,'Tam teraz skład jest. Mój szwagier przed wojną do nich skóry woził.'],'Na opakowaniu po mydle zapisuje ci nazwisko właściciela.'),{cost:10,add:['Nazwisko ze składu']})
+]);
+jdScene('jdMill',10,'Pod skrzydłem wiatraka',(s,f)=>D(
+ f.miRope?'Stach przyciąga do siebie kolana i patrzy między deskami w dół na rzekę.':f.miStach?'Sprzączka grzeje ci się w zaciśniętej dłoni.':'Stach siedzi na schodkach. Zdziera zębami izolację z kawałka drutu.',
+ f.jdMend&&!f.jdWire&&[10,'No i co, doniosłaś?'],
+ f.jdAccused&&!f.jdSorry&&'Ostatnim razem, kiedy stanęłaś przed nim tak blisko, miałaś w rękach wiadro pomyj. Na progu wciąż widać białawy zaciek.'
+),(s,f)=>[
+ f.jdAccused&&act(s,'jdSorry','„Wtedy z tym wiadrem… Przepraszam cię, Stachu”.',D([10,'A już myślałem, żeś drugi raz przyszła.'],'Przesuwa się na schodku, zostawiając ci miejsce obok siebie.'),{cost:5,relations:{Stach:1}}),
+ f.jdMend&&act(s,'jdWire','„Doniosłam. A tyś wczoraj co taki blady był?”',D([10,'Myślałem, że będziesz o niego pytać.'],'Odkłada drut. Na wardze ma drobną rankę.'),{cost:3}),
+ f.jdTake&&act(s,'jdChisel','Pokażę Stachowi przecinak.',D([10,'Schowaj to, jeszcze się skaleczysz.'],'Odwraca się do ciebie plecami. Na jego pięcie, nad cholewką, ciągnie się wąski pas białej blizny.'),{cost:3}),
+ ...personal(s,'wiatrak')
+]);
+jdScene('jdSuit',32,'Pokrywka Janiny',(s,f)=>D(
+ f.jdSuitChoice?'Pokrywka leży na stole. Matka zdążyła już sprawdzić, czy pasuje.':
+ 'Odkąd matka Władka przyszła do was ze swatami, pierwszy raz udało mu się zastać cię samą. Czeka przy kuchni z pokrywką na kolanach. Janina posłała dzieci po drewno. W sieni słyszysz, jak Józek tłumaczy najmłodszemu, że po jednym polanie dłużej zejdzie.',
+ !f.jdSuitChoice&&[32,f.jdGrip?'Wiesz, z tym przecinakiem to mogłem się pomylić. Przyszedłem ci powiedzieć.':'Przymierzyłbym, czy dobrze siadła, ale twoja matka gdzieś poszła z bańką.'],
+ !f.jdSuitChoice&&!f.jdGrip&&'Z miejsca, w którym stoisz, oboje doskonale widzicie bańkę.',
+ !f.jdSuitChoice&&f.jdWaitLove&&'Od wczoraj masz w uszach, jak Rozalia mówi o Kaziku „tamten”.',
+ !f.jdSuitChoice&&f.jdAngry&&'Władek skubie brzeg czapki. Kaźkowi też nigdy nie umiałaś powiedzieć, żeby przestał, bo spruje.',
+ !f.jdSuitChoice&&f.jdMourn&&'Odsuwasz krzesło od ściany. Od czterech lat, ilekroć Władek tu przychodził, rozmawialiście na stojąco.'
+),(s,f)=>{
+ if(f.jdSuitChoice)return [go('Zajrzę do kuchni.','jdHome')];
+ const answer=(key,label,text,extra={})=>act(s,key,label,text,{cost:6,...extra,flags:['jdSuitChoice',...(extra.flags||[])]});
+ return [
+  answer('wladekHope','„Władziu, a jutro po sumie przeszedłbyś się ze mną?”',D('Władek stawia pokrywkę kantem na stole. Upada z takim hałasem, że za drzwiami słychać cieniutki pisk.',[32,'A możemy bez nich?']),{relations:{Władek:2}}),
+  answer('miNoSuit','„Powiedz matce, żeby już do nas z tym nie przychodziła”.',D([32,'Powiem.'],'Wstaje, po czym siada z powrotem.',[32,'A ty mi daj jeszcze chwilę. Nie chcę, żeby zaraz po mnie poznała.'])),
+  answer('jdLater','„Daj mi do zimy, dobrze?”',D([32,'Dobrze. Mogę czasem zajść?'],'Przesuwa pokrywkę do ciebie. Po wewnętrznej stronie wybił maleńki listek.')),
+  answer('jdUse','Wezmę go za rękę i poproszę, żeby jutro za darmo zwiózł nam opał.',D('Kiedy próbujesz zabrać rękę, przytrzymuje ją jeszcze przez chwilę.',[32,'Tylko mi rano otwórz, bo pies.']),{flags:['miNoSuit'],self:'Władek obiecał przywieźć opał przed sumą.'}),
+  answer('jdSearch','„Poszedłbyś ze mną szukać Kaźka?”',D([32,'I po to mnie tak trzymasz do nocy?'],'Dopiero z sieni odzywa się jeszcze raz.',[32,'Po sumie przynieś do kuźni, co po nim masz. Zobaczymy, którędy iść.']),{flags:['miNoSuit']}),
+  answer('jdWaiting','„Wciąż nasłuchuję, czy to nie on idzie”.',D('Władek patrzy na drzwi, za którymi Józek ucisza resztę dzieci.',[32,'A ja zawsze, jak idę do was, to sobie po drodze układam, co ci powiem. I zawsze gadam o tych bańkach.']),{flags:['miNoSuit']})
+ ];
+});
+
+jdScene('jdNight',67,'U wezgłowia',(s,f)=>D(
+ f.jdWatch?'Na szybie od środka osiadła para. Mała rysuje w niej palcem kółka.':
+ 'Tośka śpi na stołku z czołem opartym o poręcz łóżka. Jej córka leży z otwartymi oczami. Kiedy skrzypi pod tobą deska, przykłada palec do ust i pokazuje na matkę.',
+ !f.zPresent&&!f.zAway&&noticed(s,'zCollar',[4,15])&&'Pod koszulką przy każdym wdechu przesuwa się coś zielonego. Dziewczynka próbuje odciągnąć to od skóry.'
+),(s,f)=>[
+ act(s,'jdWatch','Usiądę obok. Niech Tośka jeszcze pośpi.',f.zAway?'Dziewczynka zasypia z twoją ręką pod policzkiem. Raz tylko drgnęła przez sen, kiedy na podwórzu zaszczekał pies.':D('Przez pierwszą godzinę mała liczy ci guziki. Wreszcie zasypia z palcem w dziurce po ostatnim. Nagle szarpie cię za rękaw. Usta ma otwarte, ale nie możesz dosłyszeć oddechu.',[29,'Daj ją!'],'Tośka porywa dziecko na ręce i wybiega na ganek. Zanim doganiasz je z pierzyną, w ciemności rozlega się płacz.'),{cost:85,flags:['zQuestion'],relations:{Tośka:2}}),
+ !f.zAway&&noticed(s,'zCollar',[4,15])&&act(s,'zPresent','„Pokażesz mi, co cię tam tak uwiera?”',D('Mała ostrożnie wyciąga sznurek paciorków. Takie same zielone szkiełka zbierałyście za dziecka pod kolanem Klęcznika. Kiedy chcesz dotknąć jednego, zaraz nakrywa go dłonią.'),{cost:4,flags:['zQuestion']}),
+ f.zPresent&&act(s,'zExchange','Poproszę Tośkę, żeby zdjęła małej paciorki na noc.',D('Tośka w zamian daje małej własne korale. Pod zielonymi szkiełkami skóra jest czerwona, jakby ktoś przycisnął do niej gorącą łyżkę.',[29,'To ja jej jutro nowe z jarzębiny zrobię.']),{cost:8,flags:['zAway'],relations:{Tośka:1}}),
+ f.jdRite&&act(s,'zKnot','Zawiążę pod siennikiem dziewięć węzełków, jak uczyła Rozalia.','Mała pomaga ci liczyć. Przy ostatnim węźle podsuwa ci stopę, żebyś jej też zawiązała na palcu.',{cost:12,flags:['zQuestion','zThread'],remove:['Czerwona nić']})
+]);
+jdScene('jdWhistle',52,'Za drutem',(s,f)=>D(
+ 'Po ciemku do samego płotu prowadzi cię zapach zdeptanej mięty. Po tamtej stronie wysoko nad łąką przez dziurę w pancerzu prześwituje skrawek nieba.',
+ !f.jdLocal?'Wiatr huczy w otwartej rurze. Kiedy cichnie, od wsi znów słychać ujadanie psów.':f.jdWhistled?'Pod twoimi butami chrzęści szron. Na pastwisku jest już cicho.':
+ 'Od rzeki ktoś gwiżdże dwa razy krótko i raz długo. Zanim się spostrzegłaś, złożyłaś usta do odpowiedzi. Dawniej na ten znak wymykałaś się do Kazika.'
+),(s,f)=>!f.jdLocal||f.jdWhistled?[]:[
+ act(s,'jdAnswered','Odgwiżdżę mu, jak wtedy.','Zanim zdążysz nabrać powietrza na ostatnią nutę, ktoś kończy za ciebie. Tuż przy uchu czujesz na moment ciepło. Gdy się odwracasz, czepiasz się chustką o drut.',{cost:5,san:-1,flags:['jdWhistled']}),
+ act(s,'jdFollowWind','Podejdę od strony rzeki.',D('Przy brzegu mokra trawa kładzie się pod czyimś ciężarem. Idziesz tuż za śladem, aż woda wlewa ci się do buta. Dalej na rzece rozchodzą się kręgi.'),{cost:35,flags:['jdWhistled','jdReeds']},owns(s,'Latarnia')?null:[4,16],'Na zakręcie potykasz się o korzeń i tracisz z oczu ścieżkę. Do płotu wracasz na czworakach.',{cost:60,hp:-1,flags:['jdWhistled']}),
+ act(s,'jdHide','Przykucnę pod płotem i poczekam.','Pierwszy kur pieje od strony młyna. Dopiero wtedy gwizd powtarza się, nuta w nutę, razem z twoim krótkim, urwanym śmiechem.',{cost:70,flags:['jdWhistled']}),
+ C('Pobiegnę po Józka.','jdRoad',D('Wracacie razem, Józek jeszcze w nocnej koszuli, w twoim kożuchu. Przed płotem łapie cię za rękę.',[31,'Tyś tu przed chwilą była czy tam ze mną?']),{cost:45,flags:['jdWitness','jdWhistled'],facts:jdFact(s,'whistle','Józek')}),
+ C('Ucieknę do domu.','jdHome','Kiedy zasuwasz za sobą skobel, z pięści wypada ci garść trawy z korzeniami.',{cost:12,flags:['jdFled','jdWhistled']})
+]);
+function jdGuest(s){
+ const f=s.flags,night=s.period===3;
+ if(!f.miCream||f.jdBlameRose||!owns(s,'Wgnieciona kanka'))return [];
+ if(f.miPact){
+  const first=s.log.find(e=>e.topic==='miCup');
+  return [night&&first&&s.day>first.day&&act(s,'jdHonour','Naleję na spodek, jak się umawialiśmy.',D('Kiedy nad ranem wracasz po naczynie, w wyszczerbionym brzegu tkwi starannie docięta łatka z cyny. Zapasowała co do włosa.'),{cost:5,relations:{Józek:1},self:'Odkąd wystawiasz spodek, w bańce nie brakuje ani kropli.'})];
+ }
+ if(!f.miFlour)return [
+  !night&&f.miHand&&(f.jdSnake||f.wBowl)&&act(s,'miFlour','Podstawię pod oknem kankę i oprószę deski mąką.',D('Na spodku po babce zostawiasz łyżkę śmietany. Potem na palcach wycofujesz się do progu. Józek nauczył cię, jak zatrzasnąć drzwi bez szarpania, żeby mąka nie spadła między deski.'),{cost:12,remove:['Mąka w chustce']})
+ ];
+ if(!night)return [];
+ if(!f.miLid){
+  const tracks=noticed(s,'bareFeet',[4,17]);
+  return [tracks?act(s,'miLid','Ominę skrzypiące deski i podkradnę się pod okno.',D(
+   'Nad brzegiem kanki pojawia się mosiężny naparstek. Zaraz pod nim dwoje oczu. Chudy człowieczek podciąga się na rękach tak długich, że pięty jeszcze przez chwilę moczy w mleku. Rękaw płaszcza ma pozszywany z kawałków wojskowego sukna.',
+   'Zauważa cię, kiedy już siedzi okrakiem na uchu. Spogląda na spodek i z oburzeniem odsuwa go bosą stopą.',
+   [38,'Tyleś mi dała? A do jutra to ja mam co, spodek lizać?']),{cost:65,flags:['miGuest']},[3,16],
+   'Pod piętą trzeszczy deska. Coś uderza w pokrywkę od środka. Nim dobiegasz pod okno, w bańce kołysze się już tylko mleko.',{cost:75}):
+   act(s,'miLid','Poczekam przy drzwiach, aż złodziej się pokaże.','Budzisz się z odciśniętą na policzku klamką. Na spodku zostało tyle śmietany, ile byś paznokciem zebrała.',{cost:95})];
+ }
+ if(!f.miGuest)return [];
+ return [
+  act(s,'jdGrandma','„A ile byś chciał?”',D([38,'Tyle, co twoja babka dawała.'],'Rozkłada ręce na całą szerokość bańki. Kiedy podnosisz brwi, powolutku zsuwa dłonie, aż zostaje między nimi miejsca na spodek.'),{cost:3}),
+  (jdFound(f)||f.jdDesk||f.miSawClasp)&&act(s,'jdAskGuest','„Pamiętasz tego, co mi kiedyś nosił bańki?”',D('Zdejmuje naparstek. Ma pod nim tyle siwych włosów, że aż dziw, jak je tam upchnął.',[38,'A już mu wolno wracać?'],'Nim zdążysz zapytać, kto mu zabronił, zaczyna wylizywać rękaw.'),{cost:4}),
+  act(s,'miCup','„Co noc cały spodek. Ale do bańki mi nie właź”.',D([38,'Po sam brzeżek. Ja tu rano przyjdę z łyżką i sprawdzę.'],'Trzy razy spluwa w garść, zanim odważy się uścisnąć ci palec. Później oburącz wytacza spod szafy srebrną złotówkę. Po śladzie gwoździa na skrzydle orła poznajesz tę, której babka szukała do samej śmierci.'),{cost:8,flags:['miPact','chochlikAlly'],money:100,account:'Mleczarnia',self:'Obiecałaś co noc zostawiać w mleczarni spodek mleka.'}),
+  act(s,'jdCatch','Spróbuję go nakryć chustką.','Pod chustką coś się rzuca. Kiedy luzujesz chwyt, żeby go nie udusić, wymyka się przez dziurkę po szpilce. Zostaje ci naparstek.',{cost:5,flags:['miPact'],add:['Mosiężny naparstek']},[3,17],'Wylatuje przez szparę pod oknem. Tobie zostaje szorowanie podłogi.',{cost:40,flags:['miPact']}),
+  act(s,'jdNest','Pójdę cicho za nim, jak już się napije.','Pod obluzowaną deską znajdujesz łóżeczko z pudełka po zapałkach. W środku ktoś położył na sianie pierwszy mleczny ząb Józka.',{cost:40,flags:['miPact'],add:['Ząb Józka']}),
+  act(s,'jdLeaveMilk','Doleję po brzegi i wyjdę bez słowa.','Kiedy za sobą zamykasz drzwi, z tamtej strony ktoś podsuwa ci pod próg ślicznie obrany orzech.',{cost:2,flags:['miPact'],add:['Orzech bez łupiny']}),
+  act(s,'miPact','Wygonię go miotłą.','Z progu wygraża ci pięścią. Nim znika w trawie, poprawia jeszcze przekrzywiony naparstek.',{cost:3,self:'Od nocy, kiedy przegoniłaś małego złodzieja, mleko już nie ginie.'})
+ ];
+}
+function jdMilkRoom(s){
+ const f=s.flags;
+ if(f.miPact)return f.chochlikAlly?'Pod oknem czeka starannie wylizany spodek.':'W miejscu po bańce na deskach został jasny krąg.';
+ if(f.miGuest)return s.period===3?'Na brzegu kanki huśta się para bosych pięt.':'Naparstka nigdzie nie widać. Na noc trzeba będzie tu wrócić.';
+ if(f.miLid)return 'Od okna aż do progu mąka jest rozmazana.';
+ if(f.miFlour)return s.period===3?'Przy oknie coś cichutko stuka o blachę.':'Na białej podłodze mucha zapisała krętą drogę od drzwi do okna.';
+ return 'Babka stawiała tu bańki na kamiennej podłodze, gdzie nawet w lipcu trzymał się chłód. Tylko pod oknem położyła kilka desek, żeby miała na czym klęknąć przy szorowaniu.';
+}
+jdScene('jdDairy',63,'Pod oknem mleczarni',s=>D(jdMilkRoom(s),
+ s.period===3&&s.flags.miFlour&&!s.flags.miLid&&noticed(s,'bareFeet',[4,17])&&'Na mące odcisnęły się bose stopy. Przykładasz pergamin do deski. Od pięty do palców jest akurat tyle, ile zajmuje na nim maleńka dłoń.'),jdGuest);
+
+function jdDeal(s,key,label,reply,test=null){
+ if(s.flags.jdCarrier)return null;
+ return act(s,key+'Offer',label,reply,{cost:8,flags:['jdCarrier',key,...(key==='jdNewCart'&&s.flags.jdNews?['jdDiscount']:[])]},test,'Pawluk zamyka stajnię. Mówi, że wóz już pełny, choć widzisz przez szparę, że stoi na nim jeden worek.',{cost:5});
+}
+function jdCarrierName(f){
+ return f.jdHired?'Janek Wyrzyk':f.jdJoint?'wspólny wóz z Pawlukiem':f.jdOld?'woźnica spod gruszy':f.jdNewCart?'brat Pawlukowej':f.jdOwn?'własna furmanka':'brak umowy';
+}
+jdScene('jdTransport',58,'Kto pojedzie do miasta',(s,f)=>D(
+ s.day===16?'Pod gruszą stoją dwa wozy. Woźnica z Łomży wziął brata Pawlukowej za klienta i właśnie mu tłumaczy, ile zedrze z niego konkurencja.':'Na odwrocie kwitu sprawdzasz rachunek. W niedzielę pod gruszą zastaniesz woźnicę i brata Pawlukowej. Z samym Pawlukiem możesz dogadać się już dziś.',
+ 'Po wypłacie dla gospodyń zostaje ci po pięć groszy od bańki. '+(f.jdBlameRose?'Bez Rozalii to piętnaście groszy dziennie.':'Za cztery bańki uzbiera się dwadzieścia groszy dziennie.'),
+ f.jdBroken&&'Woźnica z Łomży skreślił was z listy.',
+ 'Od poniedziałku · '+jdCarrierName(f)+'.'
+),(s,f)=>[
+ s.day===16&&f.jdLoan&&owns(s,'Pilnik Kazika')&&act(s,'jdGiveBack','Oddam pożyczony pilnik.',D('Woźnica sprawdza rękojeść i wsuwa pilnik za cholewkę.',[37,'No, a żona się ze mną założyła, że już po nim.']),{cost:2,remove:['Pilnik Kazika'],relations:{Woźnica:1}}),
+ s.day===16&&!f.jdBroken&&jdDeal(s,'jdOld','Zostanę przy woźnicy z Łomży. Bierze 10 gr od kursu.',D([37,'Przed południem muszę już być za mostem. Każ małemu czekać z bańkami u was.'])),
+ s.day===16&&jdDeal(s,'jdNewCart','Umówię się z bratem Pawlukowej. Weźmie '+(f.jdNews?8:12)+' gr od kursu.',f.jdNews?'Przypominasz mu, że i tak jedzie po sól. Zgadza się na osiem groszy i zapisuje adres piekarza.':'Na wszelki wypadek każesz mu powtórzyć adres piekarza. Zgadza się nawet numer domu.'),
+ !f.jdCarrier&&jdWalk('Pójdę zapytać Pawluka o wspólny transport.','jdPawluk',12),
+ !f.jdCarrier&&act(s,'jdOwnOffer','Sprawdzę, czy mogę pożyczyć furmankę od sąsiada.','Sąsiad pozwoli ci zabrać wóz z koniem, jeśli przy okazji przywieziesz mu z miasta otręby. Na drogę w obie strony i rozładunek musisz liczyć trzy godziny.',{cost:10}),
+ !f.jdCarrier&&f.jdOwnOffer&&act(s,'jdOwn','Zgadzam się. Będę sama jeździć do miasta.','Ustalasz z sąsiadem, gdzie zostawi ci uprząż. Żeby zdążyć przed południem, musisz wyjechać najpóźniej o dziewiątej.',{cost:3,flags:['jdCarrier']}),
+ go('Wrócę do domu.',s.day===16?'jdSunday':'jdHome')
+]);
+function jdHire(s){
+ const f=s.flags;
+ if(!f.jdNew||!f.milkHaul||f.jdHireDone)return [];
+ if(f.jdCarrier)return [act(s,'jdKeep','„Mam już transport. Najwyżej się do ciebie zgłoszę, jak mi wóz nawali”.',D([17,'Tylko mnie dzień wcześniej uprzedź. Żebym konia nie dał komu innemu.']),{flags:['jdHireDone']})];
+ const job={flags:['jdHired','jdHireDone','jdCarrier'],relations:{Janek:1},cost:5,account:'Janek',facts:jdFact(s,'milkWork','Janek','Helena')};
+ return [
+  act(s,'jdHireWeek','Dam Jankowi z góry 60 gr za cztery kursy do czwartku.',D('Janek dwukrotnie przelicza pieniądze, po czym usiłuje ci oddać piętnaście groszy.',[17,'W piątek nie pojadę.'],['ja','To policz jeszcze raz. Od poniedziałku.'],'Zagina po kolei palce. Przy czwartym Helena zaczyna się śmiać.'),{...job,money:-60}),
+  act(s,'jdHireDaily','„Osiemnaście od kursu. Płatne przy odbiorze. Zgoda?”',D([17,'Zgoda. Tylko mi nie każ co rano za tobą po wsi jeździć.'],['ja','Przed południem u mnie.']),job,[0,13],D([17,'Muszę dziś kupić owies. Jak masz z góry, to pojadę.'])),
+  act(s,'jdDecline','„Za tyle mi się nie opłaci, Janku”.',D([17,'Mnie też nie, a widzisz, stoję i proszę.'],'Kłania się niezgrabnie i odchodzi w stronę koni.'),{flags:['jdHireDone']})
+ ];
+}
+function jdChapter(s,id,janAway){
+ const f=s.flags,d=s.day,night=s.period===3;
+ if(id==='klos'){
+  const pay=f.jdHireWeek||f.jdOwn?0:f.jdHired?18:f.jdOld?10:f.jdJoint?5:f.jdDiscount?8:12;
+  const profit=(f.jdBlameRose?15:20)-pay,minutes=f.jdOwn?180:f.jdRepair?10:20;
+  const run=f.jdCarrier&&d>=17&&d<=20&&s.period===0&&s.time+minutes<=jdAt(d,12);
+  return [
+   ...jdBills(s,f),...jdFarms.map(([key,name])=>f[key+'Can']&&act(s,key+'Fri','Zapłacę za piątek · '+name+' · 40 gr.','Odnosisz pieniądze i skreślasz należność w zeszycie.',{cost:15,money:-40,account:name,relations:{[name]:1}})),
+   run&&act(s,'jdRun'+d,(f.jdOwn?'Zawiozę mleko do miasta':'Przekażę mleko na wóz')+' · '+jdCarrierName(f)+' · '+(profit<0?'dopłacę ':'zostanie mi ')+zl(Math.abs(profit))+'.',
+    D(f.jdOwn?'Od piekarza jedziesz do młyna po obiecane otręby. W drodze powrotnej kobyła staje przed każdym szynkiem. Pod czwartym wystarczy już, że z daleka zawołasz „Dzisiaj nie!”.':f.jdHired?'Janek owija pałąki słomą. Na wybojach za młynem słychać jeszcze turkot kół, ale blacha już nie dzwoni.':'Józek biegnie kawałek za wozem. Kiedy ostatnia bańka znika za zakrętem, odwraca się i pokazuje ci uniesiony kciuk.',
+    'Po rozliczeniu dzisiejszego udoju '+(profit<0?'dokładasz ':'odkładasz ')+zl(Math.abs(profit))+'.'),{cost:minutes,money:profit,account:'Mleko · '+d+' X',flags:['jdDelivered']}),
+   !f.jdCarrier&&d>=17&&d<=20&&s.period===0&&s.time<=jdAt(d,10)&&act(s,'jdCurd'+d,'Zrobię twaróg na sprzedaż. Zostanie mi 8 gr.','Ser sprzedajesz kawałkami. Ostatni bierze sąsiadka w zamian za garść cebuli. Po wypłacie dla gospodyń w kieszeni dzwoni osiem groszy.',{cost:120,money:8,account:'Twaróg'}),
+   f.jdWhistled&&!night&&act(s,'jdAskBrother',f.jdWitness?'„Józiu, kto cię wtedy wołał?”':'„Józiu, słyszałeś w nocy gwizdanie?”',D(f.jdWitness?[31,'Ty. Z drugiej strony płotu. Ażem cię za rękę złapał.']:[31,'A to nie ty?'],'Brat nagle nabiera ochoty do pracy. Z takim zapałem czyści bańkę, że szczotką rozpryskuje wodę po ścianach.')),
+   f.jdUse&&!night&&act(s,'jdWood','Sprawdzę, ile Władek przywiózł drewna.',D('Szczapy leżą pod okapem ułożone równiutko co do jednej. Na pieńku znalazłaś rękawicę.',[30,'Zanieś mu sama. Ja mu przecież niczego nie obiecywałam.']),{cost:5,add:['Rękawica Władka']})
+  ];
+ }
+ if(id==='wyrzyk'&&!janAway&&!night&&f.jdNote)return [act(s,'jdOldLetter','„Janku, dokąd żeście wtedy jeździli z Kaźkiem?”',D('Podajesz mu fragment listu. Janek przygładza na kolanie zagięty róg.',[17,'Do składu za stacją. Z powrotem brałem mąkę, żeby się zgadzało, jakby matka pytała.']),{cost:8,facts:jdFact(s,'oldHaul','Janek')})];
+ if(id==='toska'&&d===18&&night&&f.jdWish)return [
+  act(s,'jdTuesday','Obejdę dom i zapukam od tyłu. Pokażę obrazek z jaskółką.',D('W sieni stoi kilkanaście par butów. Tośka zasłania dłonią płomień świecy.',[29,'Jak usłyszysz jego głos, to ty się pierwsza nie odzywaj.'],'Za ścianą ktoś głośno nabiera powietrza. Pozostałe oddechy milkną.'),{cost:6}),
+  f.jdTuesday&&act(s,'jdPrayer','Zdejmę buty i wejdę między modlących się.','Na podłodze pomiędzy ludźmi leży blaszana tuba. Gdy pochylasz nad nią ucho, wyraźnie słyszysz skrzypienie waszej furtki. Potem głos matki woła cię na kolację. Od czterech lat, odkąd wyrwaliście stary słupek, furtka zamyka się bezgłośnie.',{cost:55,san:-1,self:'W domu Tośki słyszałaś przez blachę głos matki.'})
+ ];
+ if(id==='kuznia'&&!night)return [
+  f.jdSearch&&(f.jdTrack||f.jdDesk||f.miSawClasp||f.jdFileSeen||f.miWardrobe)&&act(s,'jdWladTrail','„Władziu, pamiętasz, cośmy u mnie mówili? Pokażę ci, gdzie szukałam”.',D('Władek prosi Hankę, żeby przypilnowała ognia. Idziecie aż do starej grobli. Pomiędzy wierzbami pokazuje ci ścieżkę, którą jeszcze za wojny ściągali z ojcem połamane resory.'),{cost:f.jdDetour?60:120,flags:['survey'],relations:{Władek:1}}),
+  owns(s,'Rękawica Władka')&&act(s,'jdGlove','Oddam Władkowi rękawicę i podziękuję za opał.',D([32,'Wiedziałem, że jak zostawię, to jeszcze przyjdziesz.'],'Przyjmuje rękawicę, nie patrząc ci w oczy.'),{remove:['Rękawica Władka'],relations:{Władek:-1}})
+ ];
+ if(id==='warsztat'&&!night&&(f.jdKey||f.jdIntruder)&&!f.jdAccess&&!f.miWardrobe)return [act(s,'jdReconcile','Poproszę Sawicką, żeby sama przyniosła mi poszewki.',D([84,'Usiądź tu. Zaraz ci zniosę.'],'Podaje ci tobołek z pięcioma gotowymi poszewkami. Na szóstej, tej z rdzawym śladem po igle, ktoś wypruł obie litery.'),{cost:15,flags:['miSheets'],add:['Poszewki bez ostatniego monogramu']})];
+ return [];
+}
+function jdRecap(f,n,self){
+ const debt=jdFarms.reduce((total,[key])=>total+jdBalance(f,key),0);
+ if(debt)self.push('Za mleko z czwartku i piątku pozostało ci do wypłaty '+zl(debt)+'. Rozliczysz je w domu.');
+ if(!n){
+  self.push('Od poniedziałku · '+jdCarrierName(f)+'. '+(f.jdCarrier?f.jdOwn?'Z domu musisz wyjechać najpóźniej o dziewiątej.':'Przed południem przygotuj w domu bańki do odbioru.':'Na targu możesz jeszcze nająć Janka. Bez wozu zostanie ci robienie twarogu.'));
+  if(f.jdLoan&&!f.jdGiveBack)self.push('Woźnica w niedzielę odjechał bez pożyczonego pilnika.');
+ }else{
+  const runs=[17,18,19,20].filter(d=>f['jdRun'+d]).length;
+  if(f.jdCarrier)self.push('Przewóz mleka · '+jdCarrierName(f)+'. Rozliczone kursy · '+runs+' z 4.'+(f.jdHireWeek&&runs<4?' Janek dostał z góry za wszystkie cztery.':''));
+  else self.push('Bez transportu ominęły cię cztery dostawy do Łomży. Dni sprzedaży twarogu · '+[17,18,19,20].filter(d=>f['jdCurd'+d]).length+'.');
+ }
+}
 
 // Jadwiga Kłos
 S('milk',0,30,'Białe płótno',D(

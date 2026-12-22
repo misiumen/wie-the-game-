@@ -216,7 +216,7 @@ function draw(){
  }
  const e=s.phase==='choice'?scenes[s.node](s):null;
  save(); // Wejście do sceny mogło rozstrzygnąć ukryty test.
- $('scene').classList.toggle('map',s.node==='mapa'&&!!e);
+ $('scene').classList.toggle('map',['mapa','jdRoad'].includes(s.node)&&!!e);
  const voices=result?l.reply:e?.voices;
  const face=end||voices?.[0]==='ja'?heroFace():voices?.[0]===36?77:voices?.[0]??(result?resultFace(l):e.face);
  portrait(face,result&&!voices?.length?'Twój wybór':speakerName(face));

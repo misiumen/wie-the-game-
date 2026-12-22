@@ -23,7 +23,8 @@ function check(p,id){
 }
 const prologueArt={
  prGate:50,prExplore:51,prKneeler:52,prCards:54,prMusic:55,prCarriage:56,prPlatform:57,prPaths:58,
- prNight:59,prTower:60,prWire:60,trBank:70,trCopper:71,prPiano:77,prOffer:77,sbBox:83
+ prNight:59,prTower:60,prWire:60,trBank:70,trCopper:71,prPiano:77,prOffer:77,sbBox:83,
+ jdHome:85,jdDown:86,jdWheel:87,jdRoom:88,jdField:52,jdDairy:63
 };
 function scene(s){
  const e=scenes[s.node](s);
@@ -86,11 +87,24 @@ function playTo(s,target,choices={}){
 function prologue(id,choices={}){
  const s=RPG.start(id);
  if(id==='tramp')steps(s,'sbFoot','sbRoad','sbBed','sbRoad','sbBed','sbSunday','plac');
+ if(id==='milk')steps(s,'jdRoad','jdBed','jdRoad','jdBed','jdSunday','plac');
+ return enterVillage(s,choices);
+}
+function enterVillage(s,choices){
  playTo(s,'recap',choices);
  RPG.advance(s);
  assert.equal(s.node,'plac');
  assert.equal(s.time,RPG.at(16,12));
  return s;
+}
+// Wersja v5 sprzed J1 zaczynała się w piątek po południu. Zachowujemy jej zapis i dawne drogi.
+function oldMilk(){
+ return reload({
+  hero:'milk',node:'milk',hp:15,san:11,stats:[10,9,17,11,13],items:['Kanka mleka'],
+  flags:{},relations:{},chapters:[],log:[],phase:'choice',ending:null,money:320,
+  debts:{bolek:0,kulesza:0},version:5,tired:false,sleep:0,hidden:{},visited:{klos:true},
+  world:{events:{},knowledge:{}},time:RPG.at(14,15),day:14,period:1,left:180
+ });
 }
 function finish(s){
  for(let i=0;s.phase==='choice';i++){
@@ -108,6 +122,11 @@ function finish(s){
  assert(ambient.mix({...s,ending:null}).every(n=>n>=0&&n<=1));
 }
 function visit(s,id){step(s,'mapa');step(s,id)}
+function status(s,key){
+ const c=scene(s).choices.find(c=>c.to===key||c.topic===key||c.ok?.next===key);
+ assert(c,s.node+' → '+key);
+ return RPG.visitStatus(s,c);
+}
 function leaveInn(s){
  if(s.node==='priest'||s.node==='prAfterCards')step(s,'prExit');
  if(s.node==='prExit')step(s,0);
@@ -621,7 +640,16 @@ for(const fate of ['uwięziony','pod ziemią','ranny']){
  skip(s,18,0);assert(!s.tired);finish(s);
 }
 {
- const s=prologue('milk');assert(s.flags.dentedCan&&s.flags.trustedJozek);
+ const intro=RPG.restore({...oldMilk(),node:'intro_milk'});
+ assert.deepEqual(clone(intro),clone(startPrologue('milk')));
+ const old=playTo(oldMilk(),'miCart');
+ const e=scene(old);
+ RPG.choose(old,e,0,20);
+ assert.equal(old.phase,'result');
+ const t=reload(old);
+ RPG.advance(t);
+ assert.deepEqual([t.node,t.money],['miFile',320-8+90]);
+ const s=enterVillage(t);assert(s.flags.dentedCan&&s.flags.trustedJozek);
  visit(s,'klos');step(s,'miCream');visit(s,'mleczarnia');step(s,'miFlour');step(s,/Zaczekam/);
  assert.equal(scene(s).face,63);
  s.hidden.bareFeet=true;
@@ -630,6 +658,31 @@ for(const fate of ['uwięziony','pod ziemią','ranny']){
  assert.equal(scene(s).face,63);
  step(s,'miCup');assert(s.flags.chochlikAlly);
  finish(s);
+}
+// J1. Noc sprzed gry należy do 13 X, ale zegar pokazuje piątek 14 X.
+{
+ const s=reload(RPG.start('milk'));
+ assert.deepEqual([s.node,s.day,s.period,s.left,s.sleep],['jdHome',13,3,75,345]);
+ assert.equal(s.time,RPG.at(14,4,45));
+ assert.equal(RPG.date(s.time),'Piątek, 14 X');
+ assert.equal(RPG.clock(s.time),'04:45');
+ assert(!RPG.restore({...clone(s),time:s.time-1}));
+ RPG.advanceTime(s,74);
+ const morning=reload(s);
+ assert.equal(morning.left,1);
+ RPG.advanceTime(morning,1);
+ assert.deepEqual([morning.day,morning.period,morning.left,morning.sleep,morning.tired],[14,0,360,0,false]);
+ reload(morning);
+ const quiet=RPG.start('milk');
+ steps(quiet,'jdRoad','jdBed','jdRoad','jdBed','jdSunday');
+ assert.equal(quiet.time,RPG.at(16,6));
+ assert(!quiet.tired);
+ step(quiet,'plac');
+ assert.equal(quiet.phase,'recap');
+ RPG.advance(quiet);
+ assert.deepEqual([quiet.node,quiet.time],['plac',RPG.at(16,12)]);
+ assert(!quiet.flags.chochlikAlly&&!quiet.flags.wladekHope&&!quiet.flags.kazikTrail);
+ finish(quiet);
 }
 {
  const s=prologue('priest');
@@ -740,6 +793,366 @@ for(const fate of ['uwięziony','pod ziemią','ranny']){
 }
 const has=(s,key)=>scene(s).choices.some(c=>c.topic===key);
 const open=(s,key)=>scene(s).choices.some(c=>c.topic===key&&!c.used&&!c.locked);
+// J1–J2. Kwit rozlicza czwartek. Bańki zebrane w piątek rozliczamy oddzielnie.
+function jdWait(s,day,hour,minute=0){
+ const until=RPG.at(day,hour,minute);
+ for(let i=0;s.time<until;i++){
+  assert(i<15);step(s,/^Zaczekam/);
+ }
+ assert.equal(s.time,until);
+}
+{
+ const s=RPG.start('milk'),before=s.stats[3];
+ settleOnce(s,'jdWinter');
+ assert.equal(s.money,520);
+ settleOnce(s,'jdWinterBack');
+ assert.equal(s.money,320);
+ steps(s,'jdFire','jdBreakfast');
+ assert.equal(s.log.at(-1).cost,15);
+ steps(s,'jdChest','miCut','jdHome','jdChest');
+ assert.equal(s.stats[3],before+1);
+ assert(!has(s,'jdSew')&&!has(s,'jdBundle'));
+ const t=RPG.start('milk');
+ steps(t,'jdBarn','jdBlame');
+ assert(!has(t,'miCream'));
+ settleOnce(t,'jdTin');
+ assert.equal(t.money,365);
+ const u=RPG.start('milk'),random=math.random;
+ steps(u,'jdBarn','miCream');
+ math.random=()=>0;
+ assert(!has(u,'miHand'));
+ math.random=()=>.99;
+ assert(!has(reload(u),'miHand'));
+ math.random=random;
+}
+function morningRoute(){
+ const s=RPG.start('milk');
+ steps(s,'trustedJozek','jdRoad');
+ assert.equal(s.money,312);
+ for(const id of ['jdHelena','jdPawluk','jdRose','jdWidow']){
+  step(s,id);settleOnce(s,id+'Can');
+  if(id==='jdWidow')settleOnce(s,'jdAdvance');
+  step(s,'jdRoad');
+ }
+ assert.equal(s.money,272);
+ assert(!s.tired);
+ return reload(s);
+}
+{
+ const s=morningRoute();
+ jdWait(s,14,10);
+ step(s,'jdCart');
+ const lost=reload(s),source=reload(s);
+ step(lost,'jdBargain',1);
+ assert(lost.flags.miLost&&!lost.log.at(-1).check.success);
+ assert.equal(lost.money,272);
+ step(source,'jdSource');
+ assert.equal(source.log.at(-1).cost,5);
+ step(source,'jdBargain',1);
+ assert(!source.log.at(-1).check&&source.money===407);
+ assert(!has(source,'jdPaper')&&!has(source,'jdDelegate'));
+ settleOnce(s,'jdPaper');
+ assert.equal(s.money,452);
+ assert(!s.items.includes('Pokwitowanie za czwartek')&&!has(s,'jdDelegate'));
+ settleOnce(s,'jdLoad');
+ assert.equal(s.money,632);
+ assert.equal(s.log.at(-1).cost,10);
+ steps(s,'jdFileSeen','jdFileAsk','jdBuyFile','jdRoad');
+ assert.equal(reload(s).money,624);
+ assert(s.items.includes('Pilnik Kazika')&&s.flags.kazikClue);
+ step(s,'jdCart');
+ for(const key of ['jdLoad','jdPaper','jdBorrow','jdBuyFile','jdSteal'])assert(!open(s,key));
+ step(s,'jdRoad');jdWait(s,14,17,50);
+ steps(s,'jdHome','jdBook');
+ assert(!has(s,'jdWidowPaid'));
+ for(const id of ['jdHelena','jdPawluk','jdRose','jdWidow']){
+  if(id!=='jdWidow')settleOnce(s,id+'Paid');
+  settleOnce(s,id+'Fri');
+ }
+ assert.equal(s.money,624-7*40);
+ assert(!scene(reload(s)).choices.some(c=>c.ok?.money<0));
+}
+{
+ const s=RPG.start('milk');
+ step(s,'jdRoad');jdWait(s,14,10);step(s,'jdCart');
+ assert(!has(s,'jdPaper')&&!has(s,'jdLoad'));
+ step(s,'jdSource');
+ assert.equal(s.log.at(-1).cost,15);
+ step(s,'jdFileSeen');
+ step(s,'jdSteal',1);
+ assert(!s.items.includes('Pilnik Kazika')&&s.flags.jdBroken);
+ assert(!open(reload(s),'jdSteal'));
+}
+{
+ const s=RPG.start('milk');
+ steps(s,'jdRoad','jdHelena','jdHelenaCan','jdRoad');
+ jdWait(s,14,12);step(s,'jdCart');
+ const late=reload(s);
+ step(s,'jdLoad');
+ assert.equal(s.time,RPG.at(14,12,30));
+ assert.equal(scene(s).choices.length,1);
+ step(late,'jdSource');
+ assert(!open(late,'jdLoad')&&open(late,'jdBargain'));
+}
+// J3. Wyniesienie znaleziska bez świadków, rozpoznanie przez Helenę lub pozostawienie w trawie.
+{
+ const s=RPG.start('milk'),random=math.random;
+ steps(s,'jdRoad','jdField','jdWater');
+ const left=reload(s),privateFind=reload(s);
+ math.random=()=>0;
+ step(s,'jdTrack');
+ assert(!s.flags.jdMark);
+ step(s,'jdShow');
+ assert(RPG.knows(s,'Helena','chisel')&&s.flags.jdMark);
+ step(s,'jdPull',1);
+ assert(s.flags.jdDamage&&s.hp===14&&!open(s,'jdLure'));
+ math.random=()=>.99;
+ steps(privateFind,'jdTrack','jdTake');
+ assert(privateFind.items.includes('Przecinak z pastwiska')&&privateFind.flags.jdMark);
+ assert(!RPG.knows(privateFind,'Helena','chisel')&&!has(privateFind,'jdLeft'));
+ math.random=random;
+ steps(left,'jdTrack','jdLeft');
+ assert(!has(left,'jdGone')&&!has(left,'jdTake'));
+ steps(left,'jdRoad','jdBed','jdRoad','jdField','jdGone');
+ assert(left.flags.kazikClue&&!left.items.includes('Przecinak z pastwiska'));
+}
+function feathers(){
+ const s=RPG.start('milk');
+ step(s,'jdRoad');
+ jdWait(s,14,18,30);
+ steps(s,'jdDown','jdFeathers','jdWladTalk');
+ return s;
+}
+{
+ const s=feathers();
+ steps(s,'jdFirst','jdLocal','jdDown','jdLast','jdKnew','jdDown','jdAfter','jdLetters','jdDown');
+ assert(s.items.includes('Odpowiedź z wojska'));
+ assert(!scene(s).choices.some(c=>['jdFirst','jdLast','jdAfter'].includes(c.to)));
+ assert(!RPG.knows(s,'Helena','lastEvening'));
+ const quiet=reload(s);
+ step(quiet,'jdQuiet');
+ assert(!has(quiet,'jdTell')&&!has(quiet,'jdLie'));
+ step(s,'jdTell');
+ assert(RPG.knows(s,'Helena','lastEvening')&&RPG.knows(s,'Rozalia','lastEvening'));
+ assert(!has(s,'jdLie'));
+}
+// J5. Po odmowie zalotów wciąż można w kuźni i wiatraku sprawdzić trop Kazika.
+{
+ const s=morningRoute();
+ jdWait(s,14,10);
+ steps(s,'jdCart','jdFileSeen','jdFileAsk','jdBuyFile','jdRoad','jdHome','jdMother','jdRoad');
+ jdWait(s,14,17,50);
+ steps(s,'jdBolek','jdMend','jdAskStach');
+ settleOnce(s,'jdCreamSale');
+ steps(s,'jdRoad','jdBed','jdRoad');
+ jdWait(s,15,7);
+ steps(s,'jdWheel','jdRacuchy');
+ assert(s.log.at(-1).reply.includes(84));
+ steps(s,'jdRoad','jdForge','miFile','jdRoad','jdMill','jdWire','miStach');
+ step(s,'miRope',1);
+ assert(s.flags.kazikTrail&&!s.log.at(-1).check);
+ steps(s,'jdRoad','jdBed','jdSunday','plac');enterVillage(s);
+ step(s,'mapa');
+ for(const place of ['kuznia','wiatrak','warsztat'])assert.equal(status(s,place),true);
+ step(s,'wiatrak');
+ assert(!open(s,'miStach')&&!open(s,'miRope'));
+}
+{
+ const s=RPG.start('milk');
+ steps(s,'jdChest','jdBundle','jdRoad','jdBed','jdRoad');
+ jdWait(s,15,7);
+ steps(s,'jdWheel','miGift','jdKey','jdRoom','miWardrobe','jdTwin','jdDesk','jdNote');
+ assert(!s.items.includes('Koszula ślubna'));
+ assert(s.items.includes('Stary list Janka'));
+ step(s,'jdRoad');
+ jdWait(s,15,18);
+ step(s,'jdSuit');
+ const yes=reload(s);
+ steps(s,'miNoSuit','jdRoad','jdBed','jdSunday','plac');
+ enterVillage(s);
+ visit(s,'kuznia');
+ assert(!has(s,'miWalk'));
+ step(s,'miFile');
+ visit(s,'wiatrak');
+ steps(s,'miStach','miRope');
+ assert(s.flags.kazikTrail);
+ steps(yes,'wladekHope','jdRoad','jdBed','jdSunday','plac');
+ enterVillage(yes);
+ visit(yes,'kuznia');step(yes,'miWalk');
+ visit(yes,'przystan');steps(yes,'miPier','miKiss');
+ assert(yes.flags.wladekDate);
+}
+// J6. Jeden gość i jedna umowa, nawet jeśli Jadwiga wróci tu w rozdziale I.
+{
+ const s=RPG.start('milk'),random=math.random;
+ math.random=()=>.99;
+ steps(s,'jdBarn','miCream','miHand','jdRoad');
+ const noBowl=reload(s);
+ steps(noBowl,'jdBed','jdRoad','jdDairy');
+ assert(!has(noBowl,'miFlour'));
+ steps(s,'jdRose','jdSnake','jdRoad','jdBed','jdRoad');
+ const later=reload(s);
+ steps(s,'jdDairy','miFlour','jdRoad');
+ jdWait(s,15,23);
+ const missed=reload(s),noise=reload(s);
+ math.random=()=>0;
+ step(missed,'jdDairy');
+ assert(!scene(missed).choices.some(c=>c.topic==='miLid'&&c.test));
+ assert.equal(missed.hidden.bareFeet,false);
+ math.random=()=>.99;
+ assert(!scene(reload(missed)).choices.some(c=>c.topic==='miLid'&&c.test));
+ step(noise,'jdDairy');
+ step(noise,'miLid',1);
+ assert(!open(noise,'miLid')&&!has(noise,'miCup'));
+ steps(s,'jdDairy','miLid');
+ assert.equal(reload(s).log.at(-1).reply[0],38);
+ math.random=random;
+ const money=s.money;
+ settleOnce(s,'miCup');
+ assert(s.flags.chochlikAlly&&s.money===money+100);
+ steps(s,'jdRoad','jdBed','jdSunday','plac');
+ enterVillage(s);
+ visit(s,'mleczarnia');skip(s,16,3);
+ assert(!open(s,'miCup')&&!open(s,'miLid'));
+ step(s,'jdHonour');
+ steps(later,'jdBed','jdSunday','plac');enterVillage(later);
+ visit(later,'mleczarnia');step(later,'miFlour');
+ math.random=()=>.99;
+ skip(later,16,3);steps(later,'miLid','miCup');
+ math.random=random;
+ assert(later.flags.chochlikAlly);
+}
+{
+ const s=feathers(),random=math.random;
+ steps(s,'jdFirst','jdLocal','jdDown','jdRoad','jdBed','jdRoad','jdWidow','jdPromise','jdRoad');
+ jdWait(s,15,23);
+ steps(s,'jdWhistle',/Pobiegnę po Józka/);
+ assert(RPG.knows(s,'Józek','whistle'));
+ math.random=()=>.99;
+ steps(s,'jdNight','jdWatch','zPresent','zExchange');
+ math.random=random;
+ assert(s.flags.zAway);
+ steps(s,'jdRoad','jdBed','jdSunday','plac');enterVillage(s);
+ visit(s,'toska');skip(s,17,3);
+ assert(!open(s,'zExchange'));
+ step(s,'zWatch');
+}
+// J7. Pytanie o stawkę i zawarcie umowy to dwie różne decyzje.
+{
+ const s=RPG.start('milk');
+ steps(s,'jdRoad','jdBed');
+ assert(!scene(s).choices.some(c=>c.label.startsWith('Prześpię')));
+ steps(s,'jdRoad','jdBed','jdSunday','jdTransport','jdOwnOffer');
+ assert(!s.flags.jdCarrier);
+ step(s,'jdOwn');
+ assert(s.flags.jdCarrier);
+ step(s,'jdSunday');
+ RPG.advanceTime(s,RPG.at(16,11,53)-s.time);
+ assert.equal(scene(reload(s)).choices.length,1);
+ step(s,'plac');enterVillage(s);
+ step(s,'milkHaul');assert(!has(s,'jdHireWeek'));
+ visit(s,'klos');skip(s,17,0);
+ settleOnce(s,'jdRun17');
+ assert.deepEqual([s.money,s.log.at(-1).cost],[340,180]);
+ const t=prologue('milk');
+ step(t,'milkHaul');
+ const before=t.money,decline=reload(t),daily=reload(t);
+ assert(!t.flags.jdHired);
+ settleOnce(t,'jdHireWeek');
+ assert(t.flags.jdHired&&t.money===before-60);
+ assert(RPG.knows(t,'Janek','milkWork')&&RPG.knows(t,'Helena','milkWork'));
+ visit(t,'klos');
+ assert(!open(t,'jdRun17'));
+ for(let d=17;d<=20;d++){
+  skip(t,d,0);
+  settleOnce(t,'jdRun'+d);
+  assert(!open(t,'jdRun'+d)&&!has(t,'jdCurd'+d));
+  assert.equal(t.money,before-60+(d-16)*20);
+ }
+ finish(t);
+ assert.match(t.chapters[1].self.join(' '),/4 z 4/);
+ step(daily,'jdHireDaily');
+ visit(daily,'klos');skip(daily,17,0);
+ settleOnce(daily,'jdRun17');
+ assert.equal(daily.money,before+2);
+ step(decline,'jdDecline');
+ assert(!decline.flags.jdCarrier&&!open(decline,'jdHireWeek'));
+ visit(decline,'klos');skip(decline,17,0);
+ assert(!has(decline,'jdRun17'));
+ settleOnce(decline,'jdCurd17');
+ assert.deepEqual([decline.money,decline.log.at(-1).cost],[before+8,120]);
+ finish(decline);
+ assert.match(decline.chapters[1].self.join(' '),/twarogu.*1/);
+}
+// Rozdzielenie źródeł wiedzy i ofert. Wyłącznie ruchy dostępne graczowi.
+{
+ const s=RPG.start('milk');
+ step(s,'jdRoad');jdWait(s,14,10);
+ steps(s,'jdCart','jdFileSeen');
+ const stolen=reload(s),refused=reload(s);
+ steps(stolen,'jdSteal');
+ assert(stolen.items.includes('Pilnik Kazika')&&!open(stolen,'jdFileAsk'));
+ steps(s,'jdForge','miFile');
+ assert(s.flags.miSawClasp&&!s.flags.jdFileAsk);
+ steps(refused,'jdBlameRose','jdRoad','jdRose');
+ assert(!has(refused,'jdRoseCan')&&!has(refused,'jdSnake'));
+}
+{
+ const s=RPG.start('milk');
+ steps(s,'jdRoad','jdBed','jdRoad');
+ jdWait(s,15,7);
+ const discount=reload(s);
+ steps(discount,'jdShop','jdNews','jdRoad','jdBed','jdSunday','jdTransport','jdNewCartOffer');
+ steps(s,'jdBed','jdSunday','jdTransport','jdNewCartOffer','jdRoad');
+ jdWait(s,16,10);step(s,'jdShop');assert(!has(s,'jdNews'));
+ for(const t of [s,discount]){
+  steps(t,'jdRoad','jdSunday','plac');enterVillage(t);
+  visit(t,'klos');skip(t,17,0);
+  settleOnce(t,'jdRun17');
+  assert.equal(t.money,t===discount?332:328);
+ }
+}
+{
+ const s=RPG.start('milk'),random=math.random;
+ steps(s,'jdRoad','jdBed','jdRoad','jdWidow','jdPromise','jdRoad');
+ jdWait(s,15,23);
+ math.random=()=>.99;step(s,'jdNight');
+ const first=scene(s);
+ assert(first.text.includes('zielonego')&&first.choices.some(c=>c.topic==='zPresent'));
+ steps(s,'zPresent','zExchange','jdWatch');
+ assert(!scene(s).text.includes('zielonego'));
+ math.random=random;
+}
+
+// Praca u Jadwigi nie daje szkicu. Rozmowa o zwrocie zaliczki wymaga osobnego kroku.
+{
+ const s=prologue('milk');
+ steps(s,'milkHaul','jdHireWeek');
+ visit(s,'wyrzyk');skip(s,16,2);step(s,'earlyPay');
+ assert(!s.flags.order&&!s.items.includes('Szkic walca'));
+ skip(s,18,0);assert(!has(s,'inquiry'));
+ skip(s,19,0);step(s,'inquiry');
+ assert(s.items.includes('Szkic walca'));
+ step(s,'argue',1);
+ assert(s.flags.retreat&&!s.log.at(-1).check);
+}
+{
+ const s=RPG.start('milk');
+ step(s,'jdRoad');jdWait(s,14,7);
+ step(s,'jdWheel');step(s,'jdIntruder',1);
+ assert(!has(s,'jdRoom')&&!s.flags.jdAccess);
+ steps(s,'jdRoad','jdBed','jdRoad','jdBed','jdSunday','plac');enterVillage(s);
+ visit(s,'warsztat');assert(!has(s,'miWardrobe'));
+ step(s,'jdReconcile');assert(s.flags.miSheets);
+}
+{
+ const s=feathers();
+ steps(s,'jdWish','jdRoad','jdBed','jdRoad','jdBed','jdSunday','plac');enterVillage(s);
+ visit(s,'toska');skip(s,17,3);assert(!has(s,'jdTuesday'));
+ skip(s,18,3);steps(s,'jdTuesday','jdPrayer');
+ assert(!s.flags.order&&!has(s,'jdPrayer'));
+}
+
 // S1. Przy wyniku 14 (+2 PER, -1 za kaca) podpowiedź i działanie muszą pojawić się razem.
 {
  const random=math.random;
@@ -1512,10 +1925,10 @@ for(const asked of [false,true]){
  finish(s);
 }
 {
- const s=prologue('milk');
+ const s=enterVillage(oldMilk());
  step(s,'milkHaul');step(s,'miWalk');visit(s,'przystan');
  step(s,'miPier');step(s,'miReturn');assert(!has(s,'miKiss'));
- const refused=prologue('milk',{miSuit:1});
+ const refused=enterVillage(oldMilk(),{miSuit:1});
  assert(refused.flags.miNoSuit);
  for(const t of [refused,prologue('priest'),prologue('tramp')]){
   assert(!has(t,'miWalk'));visit(t,'kuznia');assert(!has(t,'miWalk'));
@@ -1665,7 +2078,7 @@ for(const p of [0,1]){
  assert.match(s.chapters[1].village.join(' '),/Rozalia odzyskała/);
 }
 {
- const s=prologue('milk');
+ const s=enterVillage(oldMilk());
  visit(s,'kuznia');step(s,'miFile');visit(s,'wiatrak');skip(s,16,2);
  step(s,'miStach');step(s,'miRope',1);
  assert(s.flags.kazikTrail&&!s.log.at(-1).check);
@@ -2175,11 +2588,6 @@ for(const {id} of RPG.heroes){
 }
 // Oznaczenia miejsc działają także przy powrotach inną drogą i po wczytaniu starego zapisu.
 {
- function status(s,key){
-  const c=scene(s).choices.find(c=>c.to===key||c.topic===key||c.ok?.next===key);
-  assert(c,s.node+' → '+key);
-  return RPG.visitStatus(s,c);
- }
  const cards=RPG.start('priest');
  assert.equal(status(cards,'prExit'),undefined);
  assert.equal(status(cards,'prRound'),false);
