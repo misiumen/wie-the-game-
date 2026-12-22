@@ -39,7 +39,7 @@ function recapFor(s){
  {priest:'Z Nowogrodu trafiasz na pierwszą parafię w sam środek sporu o drogę do rzeki.',milk:'Szukając przyczyny, dla której piekarz zwraca mleko, trafiasz z Heleną na pastwisko przy wraku.',tramp:'Dług u Bolka zmusza cię do wyprawy po złom nad Narew.'}[s.hero],
  'Pod dawnymi miedzami ludzie znajdują wojskowe przewody. W czwartek wieczorem Janek przepada w drodze na targ w Łomży.',
  'Do domu wraca sama kasztanka. Potem Helena dostaje trzy listy od męża, choć Janek od zawsze podpisywał się krzyżykiem. '+{priest:'Trop spod przepustu prowadzi do wraku na Bielu.',milk:'Szlak przez pastwisko kończy się przy siódemce na Bielu.',tramp:'Ślady po wozie prowadzą pod siódemkę na Bielu.'}[s.hero],
- 'W kabinie siódemki spod wałka wysuwa się kolejny list do Heleny. Janek prosi o zapałki. Człowiek, który nosił listy, chce przemycić miedzianą nić do krosna Rozalii.',
+ 'W kabinie siódemki spod wałka wysuwa się kolejny list do Heleny. Janek prosi o zapałki. Poznasz go po stukaniu kamieniem. Raz, a po chwili jeszcze dwa razy. Człowiek, który nosił listy, chce przemycić miedzianą nić do krosna Rozalii.',
  'Wejście do komory jest w starej studni na Bielu. Telegrafista wciąż czeka na syna, kaprala Wiktora, który służył tu przed siedmiu laty.',
  s.flags.saved?'Z zalanej komory udało się wydobyć żywego Janka.':'Po nocy spędzonej przy starej studni ludzie wracają do wsi bez Janka.'
  ][n];
