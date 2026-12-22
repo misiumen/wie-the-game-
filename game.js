@@ -71,7 +71,7 @@ panel.onclick=e=>{const el=e.target.closest('.hero');if(el)select(Number(el.data
 $('prev').onclick=()=>select(selected-1);$('after').onclick=()=>select(selected+1);
 $('start').onclick=()=>{
  if(invalid)return show('invalid');
- if(!s){s=RPG.start(RPG.heroes[selected].id);lastAction=performance.now();draw()}
+ if(!s){s=startPrologue(RPG.heroes[selected].id);lastAction=performance.now();draw()}
 };
 function meter(title,v,max,sym,tint){
  return '<div class="readout '+(v<=3?'low':'')+'" style="--tint:var(--'+tint+');--value:'+100*v/max+'%">'+icon(sym)+'<span><small>'+title+'</small>'+v+'/'+max+'<i><b></b></i></span></div>';

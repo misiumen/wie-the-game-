@@ -1,5 +1,29 @@
 "use strict";
 
+function startPrologue(id){
+ const s=RPG.start(id);
+ s.node='intro_'+id;
+ return s;
+}
+
+S('intro_priest',0,portraits.priest,'Ostatni wieczór w Łomży',D(
+ 'Jutro o szóstej rano wyjeżdżasz do Wilczych Dołów. Będziesz tam wikarym. To twoja pierwsza parafia i kiedy dziś w kurii spytałeś, jak do niej trafić, kancelista musiał zawołać na pomoc woźnego.',
+ 'Walizka czeka na stancji. Do gospody Pod Złotym Jeleniem przyszedłeś na obiad, a że przy oknie było jeszcze dość widno, poprosiłeś gospodarza o pióro i kałamarz. W domu od tygodnia czekają na wiadomość, dokąd cię poślą.',
+ 'Nazwę wsi przepisałeś z nominacji. Teraz jeszcze raz rozkładasz list od matki, żeby sprawdzić, czy dobrze zrozumiałeś, co pisze o ojcu.'
+),'priest');
+
+S('intro_milk',0,portraits.milk,'Powrót do Wilczych Dołów',D(
+ 'Od kilku lat wozisz do miasta mleko od gospodyń z Wilczych Dołów. W drodze powrotnej przystajesz po kolei przed ich domami, żeby każdej oddać pustą bańkę i odliczyć, co się jej należy.',
+ 'Na własne podwórze zajeżdżasz już tylko z kanką mleka dla was. Twój młodszy brat Józek wyciąga po nią ręce. Dopiero gdy stawia kankę na progu, widzisz, że wcale nie podwinął rękawów. Tak wyrósł przez lato.',
+ 'Pytasz matkę, ile odłożyć z dzisiejszego utargu na płótno. Matka zerka na drabinę, która prowadzi na strych.'
+),'milk');
+
+S('intro_tramp',0,portraits.tramp,'U Bolka w Wilczych Dołach',D(
+ 'Latem najmujesz się do sianokosów, jesienią do kopania kartofli. Sypiasz u tego, u kogo akurat robisz. Kiedy w Wilczych Dołach kończy się robota, bierzesz klucz francuski i idziesz na łąki, gdzie po wojnie zostały żelazne olbrzymy. Za miedź z jednej takiej nogi da się przeżyć do pierwszych śniegów.',
+ 'Wczoraj wieczorem miałeś jeszcze w kieszeni zapłatę za ostatnią furę kartofli. Dziś doliczyłeś się pięciu monet.',
+ 'Zaszedłeś do Bolka spytać, czyście się wczoraj rozliczyli. Na twój widok Bolek sięga po kredę.'
+),'tramp');
+
 // Antoni Lis
 
 const billLink=s=>s.debts.kulesza>0?go('Sprawdzę rachunek za obiad.','prBill'):
@@ -1048,7 +1072,7 @@ defineParish();
 
 // Jadwiga Kłos
 S('milk',0,30,'Białe płótno',D(
- 'W piątek, czternastego października, matka prosi cię, żebyś weszła na strych po płótno. Trzeba uszyć Józkowi dwie koszule, bo już i w niedzielnej widać mu łokcie. Dopiero kiedy odchylasz wieko skrzyni, przypominasz sobie, ile tego płótna kupiłyście z matką na wyprawę.',
+ 'Matka przytrzymuje ci drabinę, kiedy wchodzisz na strych. Chce, żebyś odmierzyła płótna na dwie koszule dla Józka. Dopiero kiedy odchylasz wieko skrzyni, przypominasz sobie, ile tego płótna kupiłyście z matką na wyprawę.',
  'W koszuli Kazika wciąż tkwią szpilki. Na ostatniej przymiarce ukłuł się w szyję i zaraz stanęła na kołnierzu kropla krwi. Pamiętasz, jak mu tłumaczyłaś, że przez te trzy niedziele do ślubu zdążysz to sprać choćby i dziesięć razy.',
  'Drabina odzywa się pod stopą matki. Zatrzymuje się o szczebel za nisko, żeby zajrzeć do środka.',
  [30,'A mole się nie dobrały?'],
@@ -1191,7 +1215,7 @@ S('miSunday',0,16,'Niedziela, 16 października',s=>D(
 
 // Stach Biel
 S('tramp',0,6,'Pięć minut cudzej dobroci',D(
- 'W piątek, czternastego października, Bolek wypisuje na łupkowej tabliczce osiemdziesiąt groszy i wiesza ją nad twoją głową. Kiedy drugi z kolei klient pyta, czy to za cały wieczór, przenosisz się z ławy pod ścianą na pień przy piecu.',
+ 'Bolek wypisuje na łupkowej tabliczce osiemdziesiąt groszy i wiesza ją nad twoją głową. Kiedy drugi z kolei klient pyta, czy to za cały wieczór, przenosisz się z ławy pod ścianą na pień przy piecu.',
  ['ja','Tyleś mi wczoraj nalał?'],
  [6,'Tyle ci postawiłem. Żeś połowę rozlał, to już nie moja wina.'],
  'Na stole przed tobą leży pięć monet. Starczy na chleb, kawałek słoniny i przy dobrych wiatrach jeszcze na cebulę. Bolek przysuwa ci garnuszek gorącej polewki. Daje ci spokojnie wyjeść z dna wszystkie skwarki.',
