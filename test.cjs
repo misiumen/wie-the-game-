@@ -797,7 +797,6 @@ for(const fate of ['uwięziony','pod ziemią','ranny']){
 }
 const has=(s,key)=>scene(s).choices.some(c=>c.topic===key);
 const open=(s,key)=>scene(s).choices.some(c=>c.topic===key&&!c.used&&!c.locked);
-// J1–J2. Kwit rozlicza czwartek. Bańki zebrane w piątek rozliczamy oddzielnie.
 function jdWait(s,day,hour,minute=0){
  const until=RPG.at(day,hour,minute);
  for(let i=0;s.time<until;i++){
@@ -805,6 +804,48 @@ function jdWait(s,day,hour,minute=0){
  }
  assert.equal(s.time,until);
 }
+// Oględziny i odłożenie zakupu nie zamykają żadnej drogi naprawy.
+{
+ const s=RPG.start('milk'),cash=s.money;
+ settleOnce(s,'jdBootCheck');
+ assert.equal(s.log.at(-1).cost,3);
+ steps(s,'jdBootWait','jdRoad');jdWait(s,14,7);step(s,'jdShop');
+ const forge=reload(s);
+ steps(forge,'jdRoad','jdForge','jdOffcut','jdRoad','jdHome','jdBootFix');
+ assert.deepEqual(forge.log.filter(l=>['jdOffcut','jdBootFix'].includes(l.topic)).map(l=>l.cost),[30,45]);
+ assert(forge.money===cash&&forge.flags.jdBootFixed&&!forge.items.includes('Skrawek skóry'));
+ const poor=clone(s);poor.money=14;
+ assert(!open(poor,'jdBootBuy')&&!open(poor,'jdLeather'));
+ for(const path of ['kupno','naprawa','później','brak']){
+  const t=reload(s);
+  if(path==='kupno'){
+   settleOnce(t,'jdBootBuy');
+   assert(t.flags.jdBootBought&&!open(t,'jdLeather'));
+  }else if(path!=='brak'){
+   settleOnce(t,'jdLeather');
+   assert(t.items.includes('Skrawek skóry')&&!open(t,'jdBootBuy'));
+  }
+  assert.equal(t.money,cash-(path==='kupno'?120:path==='brak'?0:15));
+  steps(t,'jdRoad','jdHome');
+  if(path==='naprawa')settleOnce(t,'jdBootFix');
+  steps(t,'jdRoad','jdBed','jdRoad','jdBed','jdSunday','plac');
+  enterVillage(t);visit(t,'klos');
+  if(path==='później')settleOnce(t,'jdBootFix');
+  if(path==='później'||path==='naprawa'){
+   const fix=t.log.find(l=>l.topic==='jdBootFix');
+   assert(t.flags.jdBootFixed&&fix.cost===45&&!fix.check&&!t.items.includes('Skrawek skóry'));
+  }
+  assert(!open(t,'jdBootFix'));
+  assert.match(scene(reload(t)).text,path==='kupno'?/trzewik/i:path==='brak'?/podeszw/i:/łat[aęą]/i);
+  if(path==='brak'){
+   visit(t,'kuznia');settleOnce(t,'jdOffcut');
+   assert(t.log.at(-1).cost===30&&t.items.includes('Skrawek skóry'));
+   visit(t,'klos');settleOnce(t,'jdBootFix');
+   assert(t.money===cash&&t.flags.jdBootFixed&&t.log.at(-1).cost===45&&!t.items.includes('Skrawek skóry'));
+  }
+ }
+}
+// J1–J2. Kwit rozlicza czwartek. Bańki zebrane w piątek rozliczamy oddzielnie.
 {
  const s=RPG.start('milk'),before=s.stats[3];
  settleOnce(s,'jdWinter');
@@ -1058,6 +1099,8 @@ function feathers(){
  visit(s,'klos');skip(s,17,0);
  settleOnce(s,'jdRun17');
  assert.deepEqual([s.money,s.log.at(-1).cost],[340,180]);
+ visit(s,'kuznia');s.hidden.sleeve=true;
+ assert(open(s,'sleeveAsk'));
  const t=prologue('milk');
  step(t,'milkHaul');
  const before=t.money,decline=reload(t),daily=reload(t);
@@ -1072,6 +1115,22 @@ function feathers(){
   settleOnce(t,'jdRun'+d);
   assert(!open(t,'jdRun'+d)&&!has(t,'jdCurd'+d));
   assert.equal(t.money,before-60+(d-16)*20);
+  const trip=reload(t),back=trip.time+180;
+  assert(t.log.at(-1).result.includes(RPG.clock(back)));
+  if(d===20){visit(trip,'kuznia');steps(trip,/Kupię · Lina/,/Kupię · Latarnia/)}
+  const cash=trip.money;
+  visit(trip,d===17?'kuznia':'wyrzyk');
+  if(d===17)trip.hidden.sleeve=true;
+  const actions={17:['sleeveAsk'],18:['earlyPay'],19:['work','inquiry'],20:['inquiry','harness','ropeJan','lightJan']}[d];
+  if(d!==17)step(trip,'askJanTrip'+d);
+  for(const key of actions)assert(!open(trip,key),d+' X '+key);
+  const last=reload(trip);
+  RPG.setTime(last,back-1);
+  for(const key of actions)assert(!open(last,key),d+' X '+key);
+  step(trip,/^Zaczekam na (powrót )?Janka/);
+  assert.equal(trip.time,back);
+  assert.equal(cash,trip.money);
+  for(const key of actions)assert(open(reload(trip),key),d+' X '+key);
  }
  finish(t);
  assert.match(t.chapters[1].self.join(' '),/4 z 4/);
@@ -1079,12 +1138,26 @@ function feathers(){
  visit(daily,'klos');skip(daily,17,0);
  settleOnce(daily,'jdRun17');
  assert.equal(daily.money,before+2);
+ visit(daily,'kuznia');daily.hidden.sleeve=true;
+ assert(!open(daily,'sleeveAsk'));
+ step(daily,/^Zaczekam na (powrót )?Janka/);
+ assert(open(daily,'sleeveAsk'));
+ visit(daily,'klos');skip(daily,18,0);
+ RPG.setTime(daily,RPG.at(18,8,40));
+ const late=clone(daily);RPG.advanceTime(late,1);
+ assert(!open(late,'jdRun18'));
+ step(daily,'jdRun18');assert.equal(daily.time,RPG.at(18,9));
+ visit(daily,'wyrzyk');
+ assert(!scene(daily).choices.some(c=>/^Zaczekam na powrót Janka/.test(c.label)));
+ skip(daily,18,1);assert(!open(daily,'earlyPay'));
  step(decline,'jdDecline');
  assert(!decline.flags.jdCarrier&&!open(decline,'jdHireWeek'));
  visit(decline,'klos');skip(decline,17,0);
  assert(!has(decline,'jdRun17'));
  settleOnce(decline,'jdCurd17');
  assert.deepEqual([decline.money,decline.log.at(-1).cost],[before+8,120]);
+ const noTrip=clone(decline);visit(noTrip,'kuznia');noTrip.hidden.sleeve=true;
+ assert(open(noTrip,'sleeveAsk'));
  finish(decline);
  assert.match(decline.chapters[1].self.join(' '),/twarogu.*1/);
 }
@@ -1196,6 +1269,36 @@ function feathers(){
  assert.equal(scene(s).choices.filter(c=>c.to==='sbRoad').length,1);
  steps(s,'sbRoad','sbBolek','sbYesterday');
  assert.match(s.log.at(-1).result,/kartoflisko/i);
+}
+// Po zamknięciu Pawluk daje Stachowi ostatnią szansę na wykup kożucha.
+{
+ const s=RPG.start('tramp');
+ steps(s,'sbPocket','sbFoot','sbRoad','sbBolek','sbDeposit','sbWork');
+ skip(s,14,2);steps(s,'sbEvening','sbJobTalk','sbFarm','sbRoad');
+ assert(!open(s,'sbKnock'));
+ steps(s,'sbBed','sbRoad');
+ const helped=reload(s);
+ steps(helped,'sbCoat','sbHand',/Wrócę na drogę/);
+ skip(helped,15,2);
+ const paid=helped.money;
+ step(helped,'sbKnock',1);
+ assert(!helped.log.at(-1).check&&helped.flags.sbCoat&&helped.money===paid-200);
+ RPG.setTime(s,RPG.at(15,17,59));assert(!open(s,'sbKnock'));
+ RPG.advanceTime(s,1);
+ const poor=clone(s);poor.money=199;assert(!open(poor,'sbKnock'));
+ const drunk=reload(s);
+ steps(drunk,'sbBolek',/Poproszę o kieliszek/,/Wypiję drugi/,'sbRoad');
+ const odds=t=>RPG.chance(t,scene(t).choices.find(c=>c.topic==='sbKnock').test);
+ assert(odds(drunk)<odds(s));
+ for(const roll of [1,20]){
+  const t=reload(s);t.money=200;
+  step(t,'sbKnock',roll);
+  const {cost,check}=t.log.at(-1);
+  assert.deepEqual([cost,check.stat,check.dc,t.money],[15,0,14,roll===20?0:200]);
+  assert.equal(!!t.flags.sbCoat,roll===20);
+  assert.equal(t.items.includes('Kożuch'),roll===20);
+  assert(!open(reload(t),'sbKnock'));
+ }
 }
 // Pełna lub częściowa spłata, zarobek i zwrot depozytu muszą dać to samo saldo.
 for(const payment of ['praca','część','całość']){
@@ -1588,6 +1691,10 @@ for(const [bad,price] of [[false,80],[true,50],[true,80]]){
  }
  step(s,'sbPrice',price===50?1:20);
  settleOnce(s,bad?'sbBadTool':'sbToolSale');
+  const back=reload(s);
+  steps(back,'sbRoad','sbJan');
+  assert.match(scene(back).text,bad?/kieszeni wystaje/:/pudełko z odważnikami/);
+  assert.doesNotMatch(scene(back).text,/zardzewiałe klucze/);
  assert.equal(s.money,35+price-(bad?0:30));
  assert(!s.items.includes(bad?'Pęknięty klucz':'Klucz nasadowy'));
  steps(s,'sbRoad','sbBed','sbSunday');
@@ -1602,6 +1709,112 @@ for(const [bad,price] of [[false,80],[true,50],[true,80]]){
   settleOnce(s,'stRepay');
   assert.deepEqual([s.money,s.log.at(-1).money,s.relations.Janek],[35,-price,-1]);
  }else assert(!has(s,'stRepay'));
+}
+// Demo 1.0, D1–D2. Upływ czasu w kuźni i dwie drogi pod zakrystię.
+{
+ const s=playTo(RPG.start('priest'),'prHouse');
+ const smith=reload(s);
+ steps(smith,'prExplore','prForge','prWireAsk','prExplore','prGarden','prChurchHistory','prSmith');
+ assert.doesNotMatch(scene(reload(smith)).text,/wysypuje|pobrzękiwanie|czeka na odpowiedź/);
+ assert.doesNotMatch(scene(smith).choices.find(c=>c.topic==='prWireAnswer').label,/Za podkowę/);
+ steps(smith,'prWireAnswer','prWireShow');
+ assert(smith.items.includes('Wtyczka w pudełku'));
+ for(const key of [true,false]){
+  const t=reload(s);
+  if(key)step(t,'prLinen');
+  steps(t,'prSupper','prNight','prLight');
+  const entry=t.log.at(-1);
+  assert.equal(entry.cost,key?20:40);
+  assert.match(entry.result,key?/Klucz.*boczne drzwi/:/Stukasz w okno/);
+  assert.doesNotMatch(entry.result,key?/w szybę/:/Zatrzaskujesz/);
+  assert(t.items.includes('Jajko od Józefy')&&!has(reload(t),'prLight'));
+ }
+}
+// D3–D4. Po udanym wejściu jesteśmy w izbie. Po odmowie nie ma drugiego powitania.
+{
+ const s=RPG.start('milk');step(s,'jdRoad');jdWait(s,14,7);
+ const window=reload(s);
+ steps(window,'jdWheel','jdIntruder');
+ assert.equal(reload(window).node,'jdRoom');
+ steps(window,'jdPresent','jdWheel');assert(!has(window,'jdRacuchy'));
+ step(s,'jdWheel');step(s,'jdIntruder',1);
+ assert(!open(reload(s),'jdRacuchy')&&!has(s,'jdKey'));
+ assert.match(scene(s).text,/gontu/);
+ for(const known of [false,true]){
+  const cow=RPG.start('milk');step(cow,'jdRoad');
+  if(known){jdWait(cow,14,10);steps(cow,'jdCart','jdSource','jdRoad')}
+  steps(cow,'jdHelena','jdCow');
+  assert.match(cow.log.at(-1).result,known?/łące za rowem/:/przez płot/);
+  assert.match(cow.log.at(-1).result,/Klęcznikiem/);
+ }
+}
+// D6–D7. Kwit nie wymaga wcześniejszej rozmowy z Walentym.
+for(const id of ['milk','tramp','priest']){
+ const s=prologue(id);
+ step(s,'frCount');visit(s,'plebania');s.hidden.receipt=true;
+ step(s,'leonAid');assert.match(s.log.at(-1).result,/Sawickiej/);
+ assert(!s.flags.wal);
+ const legacy=clone(s);legacy.flags.wal=true;
+ const restored=RPG.restore(legacy);
+ assert.deepEqual(clone(restored),clone(s));
+ for(const t of [s,restored]){
+  step(t,'prLook');
+  const home=reload(t);visit(home,'wyrzyk');skip(home,16,2);
+  assert.match(scene(home).choices.find(c=>c.topic==='earlyPay').label,id==='milk'?/Widziałam/:/Widziałem/);
+  visit(t,'plac');assert(!has(t,'deposit'));step(t,'wal');
+  assert(!has(reload(t),'wal')&&open(t,'deposit'));
+ }
+ const first=prologue(id);step(first,'wal');visit(first,'plebania');step(first,'leonAid');
+ assert.match(first.log.at(-1).result,/organisty/);
+ visit(first,'plac');assert(!has(reload(first),'wal')&&open(first,'deposit'));
+}
+// D8. Odczytanie dopisku i obejrzenie mechanizmu to dwie różne czynności.
+for(const id of ['milk','tramp']){
+ const s=prologue(id);visit(s,'wyrzyk');step(s,'bootTalk');skip(s,19,0);steps(s,'work','inquiry');
+ for(const study of [true,false]){
+  const t=reload(s);
+  if(study)step(t,'sketch');
+  visit(t,'plebania');step(t,'readForMe');
+  assert(!open(reload(t),'readForMe'));
+  visit(t,'wyrzyk');
+  if(!study){
+   const onlyText=reload(t);
+   step(onlyText,'argue');assert.doesNotMatch(onlyText.log.at(-1).result,/korb/);
+   skip(t,20,2);const bank=reload(t);step(bank,'ride');
+   assert(!has(bank,'jdMarks')&&!has(bank,'stRatchet'));
+   step(t,'sketch');
+  }
+  assert(t.flags.sketch&&t.flags.readForMe);
+  step(t,'argue');assert.match(t.log.at(-1).result,/korbie/);
+ }
+}
+// D9–D10. Następna pożyczka po spłacie i odmiana odpowiedzi Bolka.
+{
+ const s=prologue('priest');visit(s,'bolek');const cash=s.money;
+ for(let i=1;i<=2;i++){
+  step(s,/Pożyczę od Bolka/);
+  assert.equal(s.debts.bolek,350);
+  assert(!scene(reload(s)).choices.some(c=>/Pożyczę od Bolka/.test(c.label)));
+  step(s,/Oddam Bolkowi/);assert.equal(s.money,cash-50*i);
+ }
+ assert.equal(s.log.at(-1).relations.Bolek,undefined);
+ const j=prologue('milk');visit(j,'wyrzyk');step(j,'bootTalk');visit(j,'bolek');
+ j.relations.Bolek=-1;steps(j,'bolekCredit','bolekFavour');
+ assert.match(j.log.at(-1).result,/przynosiła/);
+}
+// D11. Samo obejrzenie wózka nie jest zgodą na handel.
+for(const id of ['milk','tramp','priest']){
+ const s=prologue(id);visit(s,'pastwisko');skip(s,17,0);step(s,'pOffer');
+ const cash=s.money;
+ assert(!s.items.includes('Cztery słoje ogórków'));
+ const no=reload(s);step(no,'pDecline');visit(no,'studnia');assert(!has(no,'pSale'));
+ visit(no,'pastwisko');assert(!has(no,'pTake')&&!has(no,'pPay')&&no.money===cash);
+ for(const roll of [1,20]){
+  const t=reload(s);step(t,'pTake');assert(!has(reload(t),'pDecline'));
+  visit(t,'studnia');step(t,'pSale',roll);visit(t,'pastwisko');step(t,'pPay');
+  assert(!has(reload(t),'pTake')&&!has(t,'pPay')&&!t.items.includes('Cztery słoje ogórków'));
+  assert.equal(t.money,cash+(roll===20?50:0));
+ }
 }
 {
  const s=RPG.start('tramp');
@@ -2867,6 +3080,12 @@ for(const {id} of RPG.heroes){
  step(s,'work');step(s,'reopen');step(s,'sketch');
  assert(s.flags.warning);
 }
+{
+ const s=prologue('tramp');
+ RPG.setTime(s,RPG.at(16,17,55));assert(open(s,'trSpade'));
+ RPG.setTime(s,RPG.at(16,17,59));assert(!open(reload(s),'trSpade'));
+ RPG.advanceTime(s,1);assert(!has(s,'trSpade'));
+}
 // I1. Przed wypadkiem można odejść. Rozmowa z dzieckiem jest dostępna także po pominięciu sceny.
 for(const {id} of RPG.heroes){
  const s=prologue(id),away=reload(s);
@@ -2969,6 +3188,26 @@ for(const {id} of RPG.heroes){
  assert(!s.flags.witness);
  assert.match(s.chapters.at(-1).village.join(' '),/ruszyły obie grupy.*worek z wozu Wyrzyków/);
 }
+// Helena i Józwa mogą niezależnie posłać ludzi na pomoc.
+for(const told of [false,true])for(const party of [false,true]){
+ const s=prologue('tramp');
+ visit(s,'wyrzyk');step(s,'bootTalk');skip(s,19,0);step(s,'inquiry');
+ if(told)step(s,'tell');
+ skip(s,20,0);visit(s,'plac');
+ if(party)step(s,'searchParty');
+ const forge=reload(s);
+ RPG.setTime(forge,RPG.at(20,20));visit(forge,'kuznia');
+ assert.equal(forge.time,RPG.at(20,21));
+ assert.equal(open(forge,'hook'),!party);
+ assert.equal(scene(forge).choices.some(c=>/^Kupię/.test(c.label)),!party);
+ visit(s,'olszyna');skip(s,20,2);step(s,'watchCart');
+ assert.equal(/trzy razy.*blachę/.test(scene(reload(s)).text),party);
+ step(s,'runBack');
+ const result=s.log.at(-1).result;
+ assert.equal(/Hanka.*liny/.test(result),party);
+ assert.equal(/Helena/.test(result),told);
+ assert.equal(/spodnie/.test(result),!party&&!told);
+}
 // I4–I5. Trop wystarcza do zasadzki w olszynie. Samo pożegnanie nie daje prawa do jazdy.
 for(const clue of ['brak','spied','sleeveAsk','order']){
  const s=prologue('tramp');
@@ -3004,6 +3243,15 @@ for(const clue of ['brak','spied','sleeveAsk','order']){
  const gone=clone(s);RPG.setTime(gone,RPG.at(20,21));
  assert(!open(gone,'farewell'));
  assert.match(scene(gone).text,/odjechał o dziewiątej/);
+ const last=clone(s);RPG.setTime(last,RPG.at(20,20,45));
+ const available=scene(last),index=available.choices.findIndex(c=>c.topic==='argue');
+ const lateTalk=clone(last);RPG.advanceTime(lateTalk,1);
+ const loaded=reload(lateTalk);
+ assert(!open(loaded,'argue'));
+ RPG.choose(loaded,available,index,20);
+ assert.deepEqual(clone(loaded),clone(lateTalk));
+ step(last,'argue');assert.equal(last.time,RPG.at(20,21));
+ for(const key of ['argue','partner','sketch','farewell','ride','trailCart'])assert(!open(reload(gone),key),key);
  for(const key of ['ride','trailCart']){
   assert(open(s,key)&&!open(missed,key)&&!open(gone,key),key);
   const t=clone(s);step(t,key,20);
@@ -3127,6 +3375,14 @@ assert.deepEqual(Object.keys(scenes).filter(id=>!seen.has(id)),[]);
 {
  const start=playTo(RPG.start('priest'),'prHouse');
  step(start,'prExplore');
+ for(const source of [null,'prSacristy','prWireAsk']){
+  const dinner=reload(start);
+  if(source==='prWireAsk')steps(dinner,'prForge','prWireAsk','prExplore');
+  else if(source)step(dinner,source);
+  steps(dinner,'prHouse','prSupper','prDinnerJan');
+  assert.match(dinner.log.at(-1).result,/Jan.*Wyrzyk/);
+  assert.equal(/pół wsi/i.test(dinner.log.at(-1).result),!source);
+ }
  // A5 → I1. Antoni dowiaduje się o skupie z odpowiedzi Hanki, nie z samej wizyty.
  for(const path of ['ominiecie','wyjscie','odpowiedz','pytanie']){
   const s=reload(start);

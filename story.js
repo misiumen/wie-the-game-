@@ -100,7 +100,13 @@ function village(s,place){
    'Pod kocykiem, między dwiema poduszkami, leżą cztery słoje kiszonych ogórków. Jeden przecieka. Pawluk przysuwa usta do wieczka i wysysa zalewę z zagłębienia w szkle.',
    [35,'Weźże mi to do studni, tam baby wszystko rozkupią. Złotówkę mi przynieś, a co utargujesz więcej, to twoje.'],
    ['ja','A samemu to ciężko?'],
-   [35,'Moja tam pranie płucze. Jeszczem jej o wczorajszych kartach nie mówił.']),{add:['Cztery słoje ogórków']}),
+   [35,'Moja tam pranie płucze. Jeszczem jej o wczorajszych kartach nie mówił.'])),
+  f.pOffer&&!f.pSale&&!f.pDecline&&!owns(s,'Cztery słoje ogórków')&&act(s,'pTake','Zaniosę cztery słoje do studni. Złotówkę oddam Pawlukowi.',D(
+   'Pawluk szuka, czym by tu wyścielić koszyk. W końcu ściąga z szyi szalik i owija nim słoje, żeby po drodze nie dzwoniły.',
+   [35,'Jakby moja pytała, to szalik ci dałem zeszłej zimy.']),{cost:3,add:['Cztery słoje ogórków']}),
+  f.pOffer&&!f.pSale&&!f.pTake&&!owns(s,'Cztery słoje ogórków')&&act(s,'pDecline','„Sam zanieś, Pawluku. Poczekaj tylko, aż skończy prać”.',D(
+   'Pawluk spogląda na słońce, a potem na swoje mankiety. Z jednego zeskrobuje paznokciem zaschniętą glinę.',
+   [35,'To ja tu do jutra postoję. Wzięła pościel z całego domu.']),{cost:1}),
   f.pOffer&&act(s,'pClay','Obejrzę grządki pod brzuchem Klęcznika.',D(
    'Tutaj wciąż kwitnie koper. Gdy wyrywasz jedną łodygę, z grudki gliny przy korzeniach unosi się para. Kilka kroków dalej, za obręczą wystającą z ziemi, krowy wyskubały trawę niemal do gołej ziemi. W obręczy sięga ci do kolan.',
    'Pawluk przychodzi po koce. Nocą ma być przymrozek, a on liczy jeszcze na jeden zbiór.'),{self:'Pod Klęcznikiem ziemia grzeje nawet w październiku.'}),
@@ -156,15 +162,16 @@ function village(s,place){
 }
 function smithTalk(s){
  const f=s.flags;
+ const first=s.node==='prSmith'&&s.log.at(-1)?.topic==='prForge';
  return [
-  act(s,'prWireAnswer',s.node==='prSmith'?'„Za podkowę? U nas kowal woli pieniądze. A jak się ten drut zachowuje w ogniu?”':'„Dużo wam jeszcze przynoszą tego drutu zamiast pieniędzy?”',D(
+  act(s,'prWireAnswer',first?'„Za podkowę? U nas kowal woli pieniądze. A jak się ten drut zachowuje w ogniu?”':s.node==='prSmith'?'„Pani Haniu, a można taki drut włożyć do ognia?”':'„Dużo wam jeszcze przynoszą tego drutu zamiast pieniędzy?”',D(
    s.node==='prSmith'?[2,'Niech ksiądz podejdzie. Z tej strony lepiej widać.']:[2,'Dziś już trzech było. Trzeciemu nawet pokazałam, co mi zrobił.'],
    'Hanka prowadzi cię do drzwi. Zawias jest świeżo odkuty, ale w desce tuż pod nim tkwi czarny kłębek. Kiedy schylasz głowę, czujesz zapach przypalonego rogu.',
    [2,'Na zimno można nim konia uwiązać. Jak tylko złapał ciepło, skurczył się tak, że mi drzwi z zawiasów zdjął.'],
    ['ja','A gdyby tak zostawić ten kawałek na widoku?'],
    'Pomagasz jej odwrócić skrzydło drzwi na oścież. Teraz każdy, kto wjeżdża na podwórze, ma ślad po drucie tuż przed nosem.'),
    {cost:4,relations:{Hanka:1},self:'W kuźni widzisz, co się stało z drutem po rozgrzaniu.'}),
-  act(s,'prWireAsk',s.node==='prSmith'?'„A po co temu od siwej klaczy te zielone końcówki?”':'„Czemu na tych drutach ktoś poodcinał końcówki?”',D(
+  act(s,'prWireAsk',first?'„A po co temu od siwej klaczy te zielone końcówki?”':s.node==='prSmith'?'„A te zielone końcówki, o które pani pytała… Co z nimi robią?”':'„Czemu na tych drutach ktoś poodcinał końcówki?”',D(
    [2,'Za jedną taką z zielonym szkiełkiem Wyrzyk daje więcej niż za cały zwój.'],
    'Z pudełka po gwoździach wytrząsa na dłoń mosiężną wtyczkę. W zielonym oczku odbija się okno kuźni. Nawet pęknięcie na szybie widać.',
    ['ja','A skąd to biorą?'],
@@ -587,17 +594,18 @@ function lastNight(s){
  'Janek wchodzi na pomost i odbiera od przewoźnika długi hak. Kiedy pochyla się nad wodą, spod desek uderza w oczy białe światło.';
  const anchored=f.ropeJan||owns(s,'Lina');
  const prepared=f.lightJan&&(f.warning||f.files||f.marshVoice||f.diaryRead||f.cacheFound);
- const mechanism=!f.retreat&&f.warning;
+ const mechanism=!f.retreat&&f.sketch;
  const located={cost:s.left,flags:['alert','located']};
  return {title:'Przeładunek torfu',face:76,...D(toBank,
- f.lightJan?'Na wozie pali się twoja latarnia. W jej świetle na rękawie przewoźnika widać czerwoną jaskółkę.':'Kasztanka cofa się, a koło wozu zapada w grząski brzeg.'),
+ f.lightJan?'Na wozie pali się twoja latarnia. W jej świetle na rękawie przewoźnika widać czerwoną jaskółkę.':'Kasztanka cofa się, a koło wozu zapada w grząski brzeg.',
+ f.searchParty?'Od strony zakrętu rzeki trzy razy ktoś uderza w blachę. Między gałęziami przesuwa się nisko nad wodą światełko.':f.tell&&'Na grobli od strony wsi pojawiają się światła dwóch latarni.'),
  choices:[
   mechanism&&s.hero==='priest'&&act(s,'prCall','Zawołam do ludzi przy łodzi. „Kto z was miał stanąć przy korbie?”',D(
    'Jeden z nich machinalnie odwraca się ku olchom. Idziesz za jego spojrzeniem. Między korzeniami, w żelaznym jarzmie, tkwi ramię korby.',
    ['ja','Stać! Ręce precz!'],
    'Przewoźnik puszcza uchwyt. Uderzenie od spodu rozrzuca deski pomostu. Kiedy docierasz do wyrwy, od wody słychać cichy szept.',
    [17,'Księże, ja tu nie mogę wstać.'],
-   'Zanim sprowadzisz ludzi, woda zamknie się nad wyrwą. Zdejmujesz koloratkę i zaznaczasz nią właściwy pal.'),
+   f.searchParty||f.tell?'Woda zalewa wyrwę. Zdejmujesz koloratkę i zaznaczasz nią pal, żeby nad wodą było widać, gdzie szukać.':'Zanim sprowadzisz ludzi, woda zamknie się nad wyrwą. Zdejmujesz koloratkę i zaznaczasz nią właściwy pal.'),
    {...located,self:'Przy palu z białą koloratką spod wody odezwał się Janek.'}),
   mechanism&&s.hero==='milk'&&act(s,'jdMarks','Zejdę pod pomost od strony, po której na rysunku stał drugi człowiek.',D(
    f.kazikTrail||f.jdDesk?'Tuż nad wodą znajdujesz na belce podwójne nacięcie. Kazik tak znaczył drewno, zanim przyłożył piłę.':'Przeciskasz się bokiem pod pierwszą belką. Tak samo, jak pod wozem, kiedy przyjdzie w biegu poprawiać dno skrzyni z bańkami.',
@@ -616,7 +624,7 @@ function lastNight(s){
    f.retreat?[17,'Walenty, puść!']:[17,'Zakręć!'],
    f.retreat?'Dopadasz końca pomostu, kiedy Walenty odpycha się od pali. Przez chwilę masz Janka na wyciągnięcie ręki. Chwytasz go za kołnierz i już czujesz pod palcami kark, gdy na drugim brzegu ktoś napręża linę. Łódź szarpie w bok. W ręku zostaje ci garść baraniego futra.':
    'Kiedy wreszcie udaje ci się ruszyć korbę, spod wody wychodzi żelazna krata. Janek wypuszcza hak i zapada się między belkami. Z dołu słyszysz jego przekleństwo, potem głośny łomot, jakby ktoś zatrzasnął klapę.',
-   f.retreat?'Przywiązujesz chustkę do gałęzi na wprost miejsca, w którym łódź przybiła do brzegu. Latarnia wystarcza jeszcze na drogę do sołtysa.':
+   f.retreat?'Przywiązujesz chustkę do gałęzi na wprost miejsca, w którym łódź przybiła do brzegu. '+(f.searchParty||f.tell?'Kiedy na grobli pokazuje się Józwa, dajesz mu znak latarnią.':'Latarnia wystarcza jeszcze na drogę do sołtysa.'):
    'Kładziesz latarnię na boku. Za kratą, o dobre dwa sążnie pod tobą, Janek zasłania oczy przed światłem. Widzisz, jak porusza ustami. Słowa docierają do ciebie dopiero wtedy, kiedy on już milczy.',
    f.retreat?null:[17,'Hela wie, gdzie jestem?']),
    {cost:s.left,flags:['alert'],self:f.retreat?'Potrafisz pokazać Józwie, gdzie Walenty dobił do brzegu z Jankiem.':'Janek żył, gdy zwołano ludzi. Wiesz, gdzie szukać zejścia za kratę.'}),
@@ -630,7 +638,18 @@ function lastNight(s){
    f.retreat?'W błocie obok leży guzik z płaszcza Walentego.':'W kieszeni masz pudełko zapałek, którego wczoraj tam nie było.'),
    {cost:s.left,add:[f.retreat?'Guzik Walentego':'Zapałki'],san:-2,self:'Nie pamiętasz kilku godzin z nocy na piątek.'},[3,14],
    'Deska pęka pod stopą. Po uderzeniu w głowę odzyskujesz przytomność dopiero o świcie. Na deskach ktoś odcisnął zakrwawioną dłoń.',{cost:s.left,hp:-3,san:-2,self:'Krew na deskach pomostu wyznacza miejsce, gdzie urwał się ślad Janka.'}),
-  act(s,'runBack','Pobiegnę po pomoc do sołtysa.',D(
+  act(s,'runBack',f.searchParty?'Zawołam Hankę i pokażę jej, gdzie przybić.':f.tell?'Wybiegnę na groblę naprzeciw ludziom z latarniami.':'Pobiegnę po pomoc do sołtysa.',f.searchParty?D(
+   ['ja','Hanka! Tutaj!'],
+   'Po trzecim uderzeniu słyszysz już tylko skrzypienie dulek. Wyciągasz się na deskach i chwytasz za dziób łodzi. Hanka podaje ci koniec liny.',
+   f.retreat?['ja','Za nimi! Wzięli Janka!']:['ja','Świeć pod pomost!'],
+   f.retreat?'Hanka odpycha się wiosłem od pala. Zanim łódź wyjdzie na nurt, za zakrętem cichnie plusk wioseł tamtych.':'Hanka opuszcza latarnię tak nisko, że płomień przygasa. Z wody wystaje rękaw. Kiedy za niego ciągniesz, wyławiasz pustą kapotę.',
+   f.tell?'Od strony szosy nadbiega Helena z Józwą. Helena wyrywa mu z ręki latarnię i schodzi po stopniach aż do wody.':'Z szosy zbiega Józwa z ludźmi od młyna. Pokazujesz im, gdzie ostatni raz było widać Janka.'):
+   f.tell?D(
+    'Na grobli wpadasz prosto na Józwę. Za nim biegnie młynarczyk z drugą latarnią.',
+    [0,'Helena nas przysłała. Gdzie on?'],
+    f.retreat?['ja','Zabrali go łodzią!']:['ja','Przy pomoście!'],
+    f.retreat?'Józwa posyła chłopaka po łódź do młyna. Do pierwszego zakrętu biegniecie brzegiem, dalej po ciemku nie sposób przejść przez trzciny.':'Kiedy dobiegacie na miejsce, światło pod deskami już zgasło. Józwa kładzie się na brzuchu i po sam łokieć zanurza rękę w wodzie.'):
+   D(
    'Na szosie oglądasz się jeszcze raz. W miejscu, gdzie stał Janek, dostrzegasz tylko dwa rozkołysane światła.',
    'Józwa otwiera okno, wysłuchuje cię do końca i woła przez ramię, żeby mu podali spodnie. Wracacie w siedmioro. Na przystani nie ma już nawet łodzi.'),
    {cost:s.left,flags:['alert'],self:'Pamiętasz, w którym miejscu stał Janek. Do rana Józwa i jego ludzie przeszukali obie strony pomostu.'})
@@ -654,13 +673,76 @@ function resultFace(l){
  return ({prWalk:52,prWreck:52,prHill:52,prChurchHistory:60,prGraves:65,prNightGraves:65})[l.topic]
   ??sceneFaces[l.node]??l.face;
 }
+// Przy wczytaniu odtwarzamy kurs z dziennika. Sama umowa nie oznacza wyjazdu.
+const milkTrip=180, janLeaves=RPG.at(20,21), loadingEnds=janLeaves-30;
+function villageHours(s){
+ const d=s.day,p=s.period;
+ const trip=s.flags.jdHired&&s.flags['jdRun'+d]&&s.log.find(l=>l.topic==='jdRun'+d);
+ const back=trip?trip.until+milkTrip:0;
+ const jan=s.time>=janLeaves?'wyjazd':s.time<back?'mleko':
+  d===16&&p===1?'plac':d===17&&p<2?'kuznia':
+  d===18&&p===1?'olszyna':d===18&&p===2?'bolek':'wyrzyk';
+ const plans=d===18&&p===0;
+ const party=d===20&&s.flags.searchParty;
+ return {jan,back,plans,party,searching:party&&s.time>=janLeaves,
+  pawlukAway:plans&&!s.flags.holdField||d===16&&p===1,
+  helenaAway:plans&&!s.flags.objection};
+}
+// Gracz może wyjść i wrócić. Ograniczenie dotyczy tylko pracy i rozmów z mieszkańcami.
+function visitingHours(s,id,hours,actions){
+ if(s.period===3)return;
+ for(const c of actions){
+  if(!c||!c.ok||c.ok.travel||c.ok.sleep)continue;
+  const k=c.topic;
+  let end=RPG.at(s.day,23),reason='Nie zdążysz przed końcem wieczoru o 23:00.';
+  if(id==='plac'&&hours.jan==='plac'||k==='sleeveAsk'||k==='hook'&&hours.jan==='kuznia'){
+   end=RPG.at(s.day,18);
+   reason=id==='plac'?'O 18:00 kończy się targ.':'Janek zabierze hak i wyjdzie o 18:00.';
+  }else if(id==='wyrzyk'&&hours.jan==='wyrzyk'&&cartTopics.has(k)){
+   if(s.day===18)end=RPG.at(18,12);
+   if(s.day===20)end=janLeaves;
+   if(s.day===18||s.day===20)reason=s.day===18?'O 12:00 Janek idzie do olszyny.':'Janek odjedzie o 21:00. Nie wystarczy już czasu.';
+  }else if(hours.party&&(id==='plac'||id==='kuznia')){
+   end=janLeaves;
+   reason='O 21:00 Hanka i Józwa ruszają nad rzekę.';
+  }else if(id==='magazyn'&&['askTrials','keyAsk','boundary','objection','holdField','meeting'].includes(k)){
+   end=RPG.at(s.day,hours.plans?12:18);
+   reason='Gospodarze i mierniczy rozejdą się o '+RPG.clock(end)+'.';
+  }else if(!['miPier','miKiss','miReturn'].includes(k)&&!['kuznia','plac','plebania','wyrzyk','bolek','warsztat','rozalia','pastwisko','klos','toska'].includes(id))continue;
+  c.latest=end-Math.max(c.cost,c.failCost);
+  if(k==='ride'||k==='trailCart'||k==='searchParty')c.latest=loadingEnds;
+  if(s.time>c.latest)c.locked=reason;
+ }
+}
+
+function milkReturn(s,id,back,actions,special){
+ const d=s.day,time=RPG.clock(back);
+ const franek=d===18&&!s.flags.objection;
+ const straightToRiver=d===18&&back===RPG.at(18,12);
+ if(id==='wyrzyk'){
+  const onward=d===17?' i zajedzie prosto do kuźni.':straightToRiver?' i pojedzie prosto do olszyny.':d===18?' i w południe ruszy do olszyny.':'.';
+  special.text+='\n\nJanek wróci z Łomży około '+time+onward;
+  if(s.time+3<=back&&!s.flags['askJanTrip'+d])actions.push(act(s,'askJanTrip'+d,franek?'„Franiu, tata zdąży do olszyny?”':'„Pani Heleno, długo mu schodzi u piekarza?”',D(
+   [franek?5:16,d===17?'Jak mu pozwolą, to by tam i do wieczora siedział. Ale dziś Hanka czeka z kołem. Kazałam mu nawet do domu nie zajeżdżać.':
+    d===18?(franek?'Zdąży. Michał będzie na niego czekał na rozstajach.':'Dziś nawet chleba nie weźmie. Michał w południe czeka na niego na rozstajach.'):
+    d===19?'Póki nie wyjmą chleba z pieca. Obiecał mi przywieźć ciepły bochenek na pole.':
+    'Zwykle czeka na chleb, ale dziś ani myśli. Przed wieczorem musi jeszcze przyszykować wóz.']),{cost:3}));
+ }
+ if(!straightToRiver&&id===(d===17?'kuznia':'wyrzyk')){
+  actions.push(act(s,null,'Zaczekam na powrót Janka do '+time+'.',d===17?
+   'Hanka daje ci do łuskania miskę bobu. Kiedy na dnie zostaje garść łupin, na podwórze wjeżdża kasztanka. Janek zeskakuje z kozła i wprost z drogi bierze się do koła.':
+   franek?'Franek posuwa się na ławie, żeby i dla ciebie starczyło miejsca. Pierwszą furmankę oboje bierzecie za jego ojca. Drugiej już nie sposób pomylić. Janek z daleka macha wam czapką.':
+   'Siadasz na przyzbie i pomagasz Helenie obierać marchew. Najpierw słyszysz, jak na zakręcie dzwonią puste bańki. Za chwilę Janek staje w furtce z lejcami w ręku.',{cost:back-s.time}));
+ }
+}
+
 function villageScene(s,id){
  const [title,,base]=places[id],d=s.day,p=s.period,f=s.flags;
  const face=placeFace(id,d,p);
  if(d===20&&p===3&&f.witness)return lastNight(s);
  const night=p===3,dusk=p===2,final=d===20&&night;
- const departed=d===20&&s.time>=RPG.at(20,21);
- const janAway=d===17&&p<2||d===18&&p>0||d===16&&p===1||departed;
+ const hours=villageHours(s),departed=hours.jan==='wyjazd';
+ const onTrip=hours.jan==='mleko',janAway=hours.jan!=='wyrzyk';
  if(id==='klos'&&s.hero==='tramp'&&sbInTalk(s))return {face:9,title:'U Kłosów',...D(stJadText(s)),choices:sbAnswers(s)};
  const last=s.log.at(-1),just=last?.node===id&&last.day===d&&last.period===p?last.topic:null;
  const atFair=id==='plac'&&d===16&&p===1;
@@ -670,8 +752,9 @@ function villageScene(s,id){
   description='Wozy mierniczych odjechały po obiedzie. Plany zostały w stodole do podpisu sołtysa.';
  }
  if(id==='wyrzyk'){
-  if(janAway)description=departed?(night?'Franek śpi na ławie w kożuchu ojca. Gdy w sieni skrzypi deska, przez sen chwyta obiema rękami za kołnierz.':'Wóz odjechał o dziewiątej. Helena trzyma jeszcze lampę na progu. Na ziemi, gdzie stała kasztanka, pies wyjada rozsypany owies.'):
-   ['Franek i jego ojciec są jeszcze przy wadze. Helena próbuje zagrodzić wejście na podwórze drabiną. Janek zabrał jej furtkę, żeby mieć na czym postawić wagę.',f.receiver?'Obie puszki leżą pod gankiem. Na kawałku sznurka Franek ćwiczy wiązanie węzłów.':f.phone?'Franek przyniósł zza stodoły koniec grubego drutu. Czeka na ciebie z puszką w dłoni.':'Janek poszedł do kuźni. Franek od śniadania szuka pustych puszek.',p===1&&f.wireDone?'Helena wypatruje męża na drodze od olszyny. Odłożyła na ławę igłę, dratwę i kawałek skóry.':p===1?'Michał zabrał Janka do olszyny. Obaj obiecali wrócić przed wieczorem.':'Helena odgrzewa mężowi kolację. Poszedł po tytoń do Bolka, a siedzi już drugą godzinę.'][d-16];
+  if(onTrip)description=d===17?'Franek siedzi w pustej stajni na przewróconym cebrzyku. Przez otwarte wrota ma dobry widok na drogę z Łomży.':'Drzwi stajni stoją otworem. W miejscu, gdzie zwykle wisi chomąto, Helena rozwiesiła do wyschnięcia mokry worek.';
+  else if(janAway)description=departed?(night?'Franek śpi na ławie w kożuchu ojca. Gdy w sieni skrzypi deska, przez sen chwyta obiema rękami za kołnierz.':'Wóz odjechał o dziewiątej. Helena trzyma jeszcze lampę na progu. Na ziemi, gdzie stała kasztanka, pies wyjada rozsypany owies.'):
+   ['Franek i jego ojciec są jeszcze przy wadze. Helena na chwilę zeszła z targu do domu. Próbuje zagrodzić wejście na podwórze drabiną. Janek zabrał jej furtkę, żeby mieć na czym postawić wagę.',f.receiver?'Obie puszki leżą pod gankiem. Na kawałku sznurka Franek ćwiczy wiązanie węzłów.':f.phone?'Franek przyniósł zza stodoły koniec grubego drutu. Czeka na ciebie z puszką w dłoni.':'Janek poszedł do kuźni. Franek od śniadania szuka pustych puszek.',p===1&&f.wireDone?'Helena wypatruje męża na drodze od olszyny. Odłożyła na ławę igłę, dratwę i kawałek skóry.':p===1?'Michał zabrał Janka do olszyny. Obaj obiecali wrócić przed wieczorem.':'Helena odgrzewa mężowi kolację. Poszedł po tytoń do Bolka, a siedzi już drugą godzinę.'][d-16];
   else if(d===19&&dusk)description=f.supper?'Franek na ławie ćwiczy wiązanie supełków na ślepo. Helena prosi, żebyście ściszyli głosy, bo chłopiec za chwilę ma iść spać.':'Helena otwiera piec. Na łopacie wyjeżdża rumiany kartoflak, a za nim z sykiem skapuje na węgle tłuszcz.';
   else if(f.limp)description='Janek podłożył pod spuchniętą stopę przewrócone wiaderko. Zdjął but, ale co chwila wkłada go z powrotem, żeby sprawdzić, czy noga jeszcze się mieści.';
   else if(f.order)description=f.tell?'Kiedy wchodzisz, Helena i Janek przestają się kłócić. Słychać jeszcze, jak za ścianą Franek próbuje po literze złożyć słowo „owies”.':'Gdy przechodzisz koło stajni, Janek daje ci znak, żeby mówić ciszej. Przez otwarte okno słychać, jak Helena odpytuje syna z tabliczki mnożenia.';
@@ -685,8 +768,22 @@ function villageScene(s,id){
   else if(f.zQuestion)description=f.zAway?'Dziewczynka trzyma w zębach koniec sznura korali po matce. Tośka ostrożnie wyjmuje jej go z buzi.':'Na ganku stoi łóżko. Mała ściąga koszulę pod brodą i patrzy, czy matka pozwoli jej jeszcze zostać na dworze.';
   else description='Z sieni wysuwa się róg pierzyny. Ktoś po drugiej stronie progu mocuje się z klamką.';
  }
- if(id==='pastwisko'&&f.pOffer)description=f.pPay?'Po ogórkach w wózku Pawluka zostały dwie mokre poduszki. Jedną z nich podłożył sobie teraz pod głowę.':'Na grządce pod Klęcznikiem Pawluk podwiązuje sznurkiem połamane łodygi. Tutejszy koper wciąż kwitnie.';
+ if(id==='pastwisko'&&f.pOffer)description=f.pDecline?'Pawluk kołysze wózkiem. Przy każdym pchnięciu pod kocem trącają o siebie słoje.':!f.pSale&&!owns(s,'Cztery słoje ogórków')?'Pawluk obciera wieczko rękawem i czeka, co mu odpowiesz.':f.pPay?'Po ogórkach w wózku Pawluka zostały dwie mokre poduszki. Jedną z nich podłożył sobie teraz pod głowę.':'Na grządce pod Klęcznikiem Pawluk podwiązuje sznurkiem połamane łodygi. Tutejszy koper wciąż kwitnie.';
+ if(id==='klos'&&f.jdNew&&!night){
+  const fixedAt=f.jdBootFixed?s.log.find(l=>l.topic==='jdBootFix')?.until:0;
+  const seen=s.log.some(l=>l.node==='klos'&&l.period!==3&&l.time>=fixedAt);
+  if(seen)description=f.jdBootBought?'Józek starannie omija rozlane pod studnią pomyje. Na czubkach trzewików wciąż lśni pasta, którą znalazł u matki w kufrze.':
+   f.jdBootFixed?'Na mokrych deskach ganku po każdym kroku Józka zostaje ślad lewego buta. Pośrodku odbija się owalna łata.':
+   'Na piecu suszą się papierowe wkładki. Na jednej z nich Józek odrysował ołówkiem kształt podeszwy.';
+  else description=f.jdBootBought?'Zza węgła dobiega tupot. Józek w trzewikach z kramu próbuje przeskoczyć rów za stodołą. Tuż przed skokiem zmienia zdanie, zdejmuje je i przerzuca na drugi brzeg.':
+   f.jdBootFixed?'Józek niesie z podwórza pełną konewkę. Po drodze umyślnie włazi lewą nogą w kałużę. Na progu zdejmuje but i sprawdza palcem, czy w środku sucho. Łata trzyma.':
+   'Józek przysiada na progu z zeszytem na kolanach. Z ostatniej kartki wydziera pasek i składa go we czworo, żeby zatkać dziurę w podeszwie.';
+ }
  if(id==='klos'&&s.hero==='tramp'&&!night)description=sbWalkedAway(s)?'Wychodzisz za furtkę. Przez płot widzisz, jak Jadwiga znika w sieni. Z drogi do studni jest bliżej niż do karczmy.':f.stConfess||f.stLie||f.stBlank||f.stTrace?stJadText(s):description+' Jadwiga przystaje przy furtce i osłania dłonią oczy od słońca.';
+ if(id==='klos'&&f.jdHired&&d===18&&p===0&&!f.jdRun18){
+  const {latest}=jdLoading(f,d);
+  description+=s.time<=latest?' Janek najpóźniej o dziewiątej musi już być w drodze do Łomży. Z ładowaniem baniek możesz czekać do '+RPG.clock(latest)+'.':' Minęła umówiona pora załadunku. Dziś Janek nie obróci już do Łomży przed spotkaniem z Michałem.';
+ }
  if(id==='niemiec'&&s.hero==='tramp'&&f.stLead&&!f.stVisit&&!night)description='Przy skrzyni czeka Jadwiga. Ma na sobie męskie buty. Łydki obwiązała pod kolanami szpagatem.';
  if(id==='niemiec'&&s.hero==='tramp'&&(!f.stLead||f.stVisit||night)&&(f.trScrape||f.trDate||f.stachMemory))description=f.trScrape?'Świeży ślad klucza na farbie lśni już z dołu. Nie trzeba się wspinać, żeby wiedzieć, czyje nazwisko zostało obok.':'Po drabince możesz się dostać do przedziału, gdzie widziałeś oba nazwiska.';
  if(id==='olszyna'&&(f.wireDone||d>18||d===18&&p>1))description=f.limp?'Na gałęzi wisi pasek skóry z cholewy Janka. Dalej, na odcinku kilku sążni, turzyca leży równo przycięta nad ziemią.':'Pod olchami kawałek polana tkwi w świeżej ranie na pniu. Z wody sterczy urwany koniec przewodu. Ktoś przygniótł go kamieniem.';
@@ -695,13 +792,14 @@ function villageScene(s,id){
  if(id==='magazyn'&&d===16&&f.meeting)description='Po zebraniu Józwa gasi lampy. Pawluk został przy swoim kawałku łąki i wciąż usiłuje zetrzeć go z planu kciukiem.';
  if(id==='pastwisko'&&d>=18&&f.holdField)description+=' Przy rowie stoją trzy tyczki z przybitymi w poprzek deskami. Pawluk przegania krowy na wyższą łąkę.';
  if(id==='magazyn'&&d>=18&&f.holdField)description+=' Nazwisko Pawluka Rudzki przekreślił na liście tych, którzy mają dziś odebrać ziemię.';
- if(id==='kuznia'&&d===17&&p<2)description='Janek trzyma koło oburącz, a Hanka podważa obręcz. Na dębowym pieńku obok imadła leży hak, w którego zagięciu zmieściłaby się twoja głowa.';
+ if(id==='kuznia'&&hours.jan==='kuznia')description='Janek trzyma koło oburącz, a Hanka podważa obręcz. Na dębowym pieńku obok imadła leży hak, w którego zagięciu zmieściłaby się twoja głowa.';
+ if(id==='kuznia'&&onTrip&&d===17)description='Koło czeka oparte o ścianę. Hanka wyciąga z paleniska żelazny hak i ogląda go pod światło. Co jakiś czas zerka na drogę od młyna.';
  if(id==='kuznia'&&!night&&s.hero==='priest'&&!f.prWireParents)description+=f.prWireShow?' Hanka stawia przy oknie miskę z blaszanymi sprzączkami.':f.prWireAsk?' Pudełko po gwoździach wciąż stoi na najwyższej półce.':f.prForge?' Pod ścianą poznajesz zwój z obciętymi końcami.':' Hanka odwija z podkowy pęk srebrzystego drutu. Na każdym końcu znać świeży ślad obcęgów. Przy haku wisi kartka „Podkowy tylko za gotówkę”.';
  if(id==='kuznia'&&!night&&d>=17&&(d!==17||p>=2))description+=' Hanka przykłada żelazny pręt do wyrysowanego kredą na stole wielkiego haka. Przy rysunku leży wyszczerbiony pilnik.';
  if(id==='kuznia'&&!night&&f.prWireParents)description+=' Przy drzwiach matki wybierają sprzączki. Hanka zdejmuje je z paska własnego fartucha, bo miska jest już pusta.';
  if(id==='przystan'&&!night&&f.eggSource)description+=f.eggReport?' Zamiast schodków zastajesz dwa gołe pale i sznur rozciągnięty w poprzek dojścia.':f.eggBag?' Z dołu widać teraz czarne gniazda w burcie. Nikt ich jeszcze nie ogrodził.':' Pod schodkami do wody leży rozpruty worek. W rozsypanych muszelkach widać małe ślady drewniaków.'
  if(id==='klos'&&s.hero!=='milk'&&!(s.hero==='tramp'&&sbWalkedAway(s))&&d<=18&&p<2)description+=' Na ławie Józek czyści ojcowe szczypce. Michał pożyczył je do wtorkowej roboty przy drucie w olszynie.';
- if(id==='bolek'&&d===18&&dusk)description=f.spied?'Janek mocniej zaciągnął rzemień na cholewie. Walenty wkłada rękawiczki, nie spuszczając z niego oka.':'Na kołku za piecem wiszą obok siebie czapka Wyrzyka i czarny melonik. Janek siedzi do ciebie plecami. Na twój widok jego gość składa na pół kartkę papieru.';
+ if(id==='bolek'&&hours.jan==='bolek')description=f.spied?'Janek mocniej zaciągnął rzemień na cholewie. Walenty wkłada rękawiczki, nie spuszczając z niego oka.':'Na kołku za piecem wiszą obok siebie czapka Wyrzyka i czarny melonik. Janek siedzi do ciebie plecami. Na twój widok jego gość składa na pół kartkę papieru.';
  if(id==='mleczarnia'&&f.jdNew)description=jdMilkRoom(s);
  else if(id==='mleczarnia'&&f.miFlour)description=f.miGuest?'Przy oknie na drożdżowym placku, który ktoś tu zostawił, pojawiły się równe, maleńkie odciski zębów.':'Przez szparę w okiennicy pada wąski pas światła. Wystarczy go na obejrzenie mąki pod bańką.';
  if(id==='wiatrak'&&s.hero==='milk'&&f.miSawClasp)description='Stach na progu obraca w ręku kawałek skórzanego paska. Na twój widok chowa ręce za plecami.';
@@ -727,18 +825,33 @@ function villageScene(s,id){
    silt:'Wyjmujesz z błota tyczkę. Drugi koniec jest gładko ucięty tuż poniżej miejsca, do którego przed chwilą sięgały ci palce.',
    rListen:'Woźnica czeka na odpowiedź z nogą na burcie. Nurt powoli odciąga dziób od brzegu.'
   };
-  if(after[just])description=after[just];
+  if(after[just]&&!(departed&&id==='wyrzyk'))description=after[just];
  }
  if(id==='olszyna'&&d===20&&dusk)description+=s.left>=30?' Z rozwidlenia widać oba trakty i pomost za łozami. Pod skarpą można usiąść, a z góry nikt cię nie dostrzeże.':'Świeże koleiny przecinają ścieżkę. W ciemności za groblą przygasa ostatnie światło.';
- const wire=id==='olszyna'&&d===18&&p===1&&!f.wireDone;
+ const wire=id==='olszyna'&&hours.jan==='olszyna'&&!f.wireDone;
  const special=wire?D('Janek nawija drut na brzozowe polano. Obok, na darni, leży już taki zwój, że Michał musi go toczyć do wozu. Z olszyny dobiega głuchy stuk.',
    noticed(s,'loop',[4,16])||f.cable?'Na wodzie w rowie pojawia się cienka bruzda. Drut się napina, a Janek właśnie wstawia nogę w pętlę.':'Pętla zaciska się wokół kostki Janka. Polano wyrywa mu się z rąk.'):
    id==='plac'&&d===16&&p===1?D(f.notice?'Na stołku pod wierzbą ktoś zostawił okulary Józwy.':base,f.weigh?'Franek zagania młodsze dzieci za kościelny parkan. Starsi próbują wdrapać się na mur, żeby lepiej widzieć, co ojciec zrobi ze znaleziskiem.':'Pod wierzbą Janek rozstawił wagę. Z kieszeni i zza pazuch dzieci wyciągają rurki, śrubki i pozwijany drut. Za ostatnimi dachami, między podporami Klęcznika, suszy się pranie.',f.meeting?'Od stodoły wracają pierwsi gospodarze, każdy z własną miarą.':'W stodole mierniczych zbierają się gospodarze.'):
-   id==='wyrzyk'&&d===20&&dusk&&!departed?D(f.farewell?'Franek podtrzymuje sznurek, żeby go koło nie chwyciło. Janek spogląda na zegar w sieni.':'Kasztanka już w zaprzęgu. Helena wkłada mężowi pod siedzenie zawiniątko na drogę.',s.time<=RPG.at(20,20,30)?'Janek chce ruszyć o dziewiątej. Prosi, żeby każdy, kto z nim jedzie, przyszedł pół godziny wcześniej pomóc z ładunkiem.':'Janek zaciągnął już ostatni rzemień. Na koźle obok siebie ułożył jeszcze dwa worki.'):
+   id==='wyrzyk'&&d===20&&dusk&&!departed?D(f.farewell?'Franek podtrzymuje sznurek, żeby go koło nie chwyciło. Janek spogląda na zegar w sieni.':'Kasztanka już w zaprzęgu. Helena wkłada mężowi pod siedzenie zawiniątko na drogę.',s.time<=loadingEnds?'Janek chce ruszyć o dziewiątej. Prosi, żeby każdy, kto z nim jedzie, przyszedł pół godziny wcześniej pomóc z ładunkiem.':'Janek zaciągnął już ostatni rzemień. Na koźle obok siebie ułożył jeszcze dwa worki.'):
    D(description,night?'Od rzeki niesie zapach dymu. Za wodą ktoś dogląda ognia na kartoflisku.':id==='plac'?bulletin(s):null);
+ const partyAway=hours.searching&&(id==='plac'||id==='kuznia');
+ if(partyAway)special.text=id==='plac'?'Pod wierzbą zostały dwa osmalone kawałki łuczywa. Od placu w stronę młyna ciągną się świeże ślady kół.': 'Przed zamkniętymi wrotami kuźni leży przewrócony cebrzyk. Od szopy po mokrym piasku ciągnie się w stronę rzeki szeroka bruzda po dnie łodzi.';
+ if(hours.pawlukAway&&id==='pastwisko')special.text='Wózek stoi pod ścianą, otulony kocem. Pawluk poszedł do stodoły mierniczych. '+(d===16?'Wróci wieczorem.':'Wróci po dwunastej.');
+ if(hours.helenaAway&&id==='wyrzyk')special.text=(onTrip?'Stajnia jest pusta. ': 'Janek palcami wyczesuje z końskiej grzywy źdźbła siana. ')+(f.askJanTrip18?'Na dnie garnka zostały trzy kluski. Franek podpiera pokrywkę łyżką, żeby wyglądało, że jeszcze się gotują.':'Franek pilnuje garnka, póki matka nie wróci ze stodoły mierniczych. Co chwila wyławia łyżką kluskę i dmucha na nią, zanim spróbuje.');
  const urgent=atFair&&f.weigh&&!f.egg;
- const actions=(wire?work(s,id):urgent?calendar(s,id,janAway).filter(c=>c?.topic==='egg'):[...calendar(s,id,janAway),...work(s,id),...village(s,id),...personal(s,id)]).filter(Boolean);
- if(!wire&&!urgent&&f.jdNew)actions.push(...jdChapter(s,id,janAway).filter(Boolean));
+ const absent=id==='pastwisko'&&hours.pawlukAway||id==='wyrzyk'&&hours.helenaAway;
+ const options=[];
+ if(wire)options.push(...work(s,id,hours));
+ else if(urgent)options.push(...calendar(s,id,hours).filter(c=>c?.topic==='egg'));
+ else if(!partyAway){
+  options.push(...calendar(s,id,hours),...work(s,id,hours));
+  if(!absent)options.push(...village(s,id));
+  options.push(...personal(s,id));
+  if(f.jdNew)options.push(...jdChapter(s,id,janAway));
+ }
+ const actions=options.filter(Boolean);
+ if(id==='rozalia'&&!night&&s.hp<RPG.heroes.find(h=>h.id===s.hero).maxHp)actions.push(act(s,'cure'+d,'Poproszę o opatrunek · 35 gr','Rozalia odwija płótno, przemywa ranę i zawiązuje węzeł tak, żeby można go było rozplątać jedną ręką.',{money:-35,hp:3}));
+ if(onTrip)milkReturn(s,id,hours.back,actions,special);
  if(urgent)actions.push(act(s,'egg','Zabiorę dzieci za parkan.',D(
   'Franek szarpie się, żeby wrócić po zeszyt. Przez szparę w płocie widzicie, jak ojciec zsuwa znalezisko z szalki do wiadra z piaskiem. Chłopak przestaje się wyrywać dopiero wtedy, kiedy Janek wyprostował się i pokazał mu obie dłonie.'
  ),{flags:['safeEgg'],relations:{Franek:1}}));
@@ -753,18 +866,21 @@ function villageScene(s,id){
   sleeveAsk:'Kiedy Janek podaje Hance szczypce, z jego mankietu wysuwa się kartka z czerwoną jaskółką.',
   prBundle:'Wystarczy rozchylić poły płaszcza, żeby poczuć, jak przez dziurkę w papierze drapie czerwona wełna.'
  };
- for(const a of actions)if(observations[a.topic])special.text+='\n\n'+observations[a.topic];
+ for(const a of actions)if(a&&observations[a.topic])special.text+='\n\n'+observations[a.topic];
  if(!night&&id==='wiatrak'&&s.hero!=='tramp'&&!f.stachHelp){
   actions.push(act(s,'stachHelp','Zapytam Stacha, jak wyjąć miedź z Niemca bez kaleczenia rąk.',D(
    'Stach wyciąga spod siennika klucz, drugą ręką maca w pustej kieszeni i zerka na ciebie.',
    [10,'Przynieś mi stamtąd choć łokieć na nową sprzączkę. Jak zacznie grzać przez rękaw, masz zostawić wszystko i zejść.'],
    'Na twojej dłoni pokazuje, w którą stronę odkręca się lewy gwint.'),{add:['Klucz francuski'],relations:{Stach:1}}));
  }
- if(!night&&id==='plebania'&&s.hero!=='priest'&&f.order&&!f.warning){
+ if(!night&&id==='plebania'&&s.hero!=='priest'&&f.order&&!f.readForMe){
   actions.push(act(s,'readForMe','Poproszę Antoniego, żeby odczytał dopiski ze szkicu Janka.',D(
-   'Wikary przytrzymuje kartkę przy oknie. Przez chwilę wygląda, jakby chciał cię o coś zapytać.',
-   [8,'„Obsługa wyłącznie w dwie osoby”. Skąd to masz? W Łomży za samo łażenie po tych składach zabrali stróżowi obu synów.'],
-   'Przepisuje ci jeszcze datę i numer jednostki. Przy dacie dwa razy poprawia ostatnie zero.'),{flags:['warning'],relations:{Antoni:1}}));
+   'Antoni prostuje paznokciem zagięty róg kartki. Odwraca ją na bok, żeby odczytać drobne pismo wzdłuż krawędzi.',
+   [8,'„Obsługa wyłącznie w dwie osoby”.'],
+   f.sketch?['ja','To ten na brzegu też musi tam być.']:['ja','A po co im drugi?'],
+   f.sketch?'Pokazujesz mu korbę. Wikary przesuwa palcem od jednej postaci do drugiej.':'Wikary jeszcze raz ogląda kartkę z obu stron. Wreszcie kręci głową.',
+   [8,f.sketch?'Daleko od siebie stoją. Jak się jeden odezwie, drugi go tam w ogóle usłyszy?':'Więcej nie napisali. Tylko data i numer jednostki.'],
+   'Przepisuje ci jedno i drugie. Przy dacie dwa razy poprawia ostatnie zero.'),{flags:['warning'],relations:{Antoni:1}}));
  }
  if(!night&&id==='klos'&&s.hero!=='milk'&&!(s.hero==='tramp'&&sbWalkedAway(s))&&d<=18&&p<2&&!(d===18&&p>0)){
   actions.push(act(s,'helpField','Spytam Jadwigę, czy pozwoli Józkowi iść z Michałem do olszyny.',D(
@@ -772,13 +888,13 @@ function villageScene(s,id){
    'Odstawia bańkę, wyciera ręce w fartuch i woła brata. We wtorek sama pójdzie dopilnować, żeby nie kręcił się przy drucie.'),{relations:{Jadwiga:1}}));
  }
  if(wire)actions.push(act(s,'wireDone','Odskoczę na pobocze.',D('Michał podcina drut ostrzem łopaty. Janek dźwiga się pomału, wsparty na jego ramieniu. Kiedy ruszasz im z pomocą, pokazuje ci ręką, żeby się trzymać z daleka.'),{flags:['limp'],relations:{Janek:-1}}));
- if(id==='plac'&&!atFair&&!night&&owns(s,'Wtyczka w pudełku'))actions.push(act(s,'prWireParents','Poproszę Józwę, żeby pokazał rodzicom, co dzieci sprzedają Wyrzykowi.',D(
+ if(!partyAway&&id==='plac'&&!atFair&&!night&&owns(s,'Wtyczka w pudełku'))actions.push(act(s,'prWireParents','Poproszę Józwę, żeby pokazał rodzicom, co dzieci sprzedają Wyrzykowi.',D(
    'Józwa bierze od ciebie pudełko. Kiedy próbuje podważyć wieczko paznokciem, przytrzymujesz mu rękę.',
    ['ja','Niech zostanie zamknięte. Hanka za każdą taką wtyczkę daje sprzączkę. Miałem powiedzieć ludziom po sumie.'],
    [0,'To dobrze, że ksiądz chociaż mnie złapał. Idę po składkę na most, to i o tym powiem.'],
    'Sołtys zawija pudełko w chustkę. Przekłada je do drugiej kieszeni, z dala od pieniędzy.'),
    {cost:8,remove:['Wtyczka w pudełku'],village:'Chodząc od domu do domu po składkę na most, Józwa rozpowiedział, co Hanka daje w zamian za wtyczki.'}));
- if(id==='plac'&&!urgent&&!night&&f.eggBag)actions.push(act(s,'eggReport','Pojadę z Józwą do przystani. Pokażę mu, co jest pod schodkami, i wrócę na plac.',D(
+ if(!partyAway&&id==='plac'&&!urgent&&!night&&f.eggBag)actions.push(act(s,'eggReport','Pojadę z Józwą do przystani. Pokażę mu, co jest pod schodkami, i wrócę na plac.',D(
    'Młynarz zabiera was na wóz. Tuż przed przystanią mijacie dwóch chłopców z workiem. Józwa każe stanąć i zeskakuje na drogę. Kiedy pokazujesz mu gniazda w burcie, odsyła obu pędem po siekiery.',
    [0,'Nie do żelaza! Schody trzeba zdjąć, nim się dzieci zlecą.'],
    'Na plac wracasz na wozie młynarza. Ojciec Antka zabrał z domu wszystko, co miał do grodzenia.'),{cost:60,relations:{Józwa:1}}));
@@ -789,15 +905,16 @@ function villageScene(s,id){
   f.frCount?'Zeszyt Franka leży na stopniach kościoła.':'Wiatr przegania po placu kartki z rachunkami.',
   !f.notice&&'Józwa przybił do wierzby ogłoszenie o nowych miedzach. Gospodarze przenoszą się do stodoły.'
  ).text;
- if(!actions.length&&!night&&!(id==='klos'&&s.hero==='tramp'&&sbWalkedAway(s))){
+ if(!partyAway&&!absent&&!onTrip&&!actions.length&&!night&&!(id==='klos'&&s.hero==='tramp'&&sbWalkedAway(s))){
   const hint=localHint(s,id);
   if(hint)special.text+='\n\n'+hint;
  }
+ visitingHours(s,id,hours,actions);
  if(!wire&&!urgent){
   if(s.letter?.held&&!f.impostor)actions.push({...act(s,null,'Wyjmę część pieniędzy odłożonych dla rodziców.',
    'Wysuwasz z portmonetki papier z napisem „Dom” i odliczasz potrzebną kwotę.',{cost:1}),transfer:'out'});
   if(owns(s,'Bochenek'))actions.push(act(s,null,'Posilę się chlebem.','Zawijasz ostatni kawałek skórki w papier i dojadasz go po drodze.',{cost:15,remove:['Bochenek'],hp:2}));
-  if(id==='rozalia'&&!night&&s.hp<RPG.heroes.find(h=>h.id===s.hero).maxHp)actions.push(act(s,'cure'+d,'Poproszę o opatrunek · 35 gr','Rozalia odwija płótno, przemywa ranę i zawiązuje węzeł tak, żeby można go było rozplątać jedną ręką.',{money:-35,hp:3}));
+
   actions.push(go('Mapa · dokąd pójdę?', 'mapa'));
   if(night)actions.push(act(s,null,final?'Prześpię się do piątku.':'Prześpię resztę nocy.','Nad ranem budzi cię stukot pierwszych wozów na szosie.',{cost:s.left,sleep:true,hp:s.left>=240?2:0,san:s.left>=240?1:0}));
   actions.push(act(s,null,night?'Będę czuwać do rana.':'Zaczekam · '+RPG.periods[p+1].toLowerCase(),
@@ -806,14 +923,14 @@ function villageScene(s,id){
  }
  return {face,title,...special,choices:actions.filter(Boolean)};
 }
-function work(s,id){
+function work(s,id,hours){
  const f=s.flags,d=s.day,p=s.period,night=p===3,open=p<2;
  const buy=(item,price,text)=>!owns(s,item)&&act(s,null,'Kupię · '+item+' · '+zl(price),text,{money:-price,add:[item]});
  if(id==='bolek'&&!night)return [
-  !s.debts.bolek&&act(s,'loan','Pożyczę od Bolka trzy złote. Do oddania trzy i pół.',D(
-   [6,'Dobrze, tylko policz przy mnie. Ostatnio mi tu jeden przyszedł, że go niby na dwadzieścia groszy ukrzywdziłem.'],
+  !s.debts.bolek&&act(s,f.loan?null:'loan','Pożyczę od Bolka trzy złote. Do oddania trzy i pół.',D(
+   [6,f.loan?'Czekaj, niech znajdę twoją stronę. Trzeba było palec założyć.':'Dobrze, tylko policz przy mnie. Ostatnio mi tu jeden przyszedł, że go niby na dwadzieścia groszy ukrzywdziłem.'],
    'Bolek układa monety w trzy równe stosiki, po czym zabiera z powrotem tę, którą na próbę przycisnął palcem do blatu.'),{money:300,debt:350}),
-  s.debts.bolek>0&&act(s,null,'Oddam Bolkowi '+zl(s.debts.bolek)+'.',D('Bolek jednym pociągnięciem ołówka przekreśla cały wiersz w zeszycie.',[6,'No, teraz mogę ci znowu pożyczyć.']),{money:-s.debts.bolek,debt:-s.debts.bolek,relations:{Bolek:1}}),
+  s.debts.bolek>0&&act(s,null,'Oddam Bolkowi '+zl(s.debts.bolek)+'.',D('Bolek jednym pociągnięciem ołówka przekreśla cały wiersz w zeszycie.',[6,'No, teraz mogę ci znowu pożyczyć.']),{money:-s.debts.bolek,debt:-s.debts.bolek,flags:['bolekRepaid'],relations:f.bolekRepaid?{}:{Bolek:1}}),
   open&&act(s,'wood'+d,'Narąbię drewna na podpałkę · 80 gr','Bolek liczy naręcza, oparty o futrynę kuchni. Na ostatnie dwa przymyka oko, bo już go żona woła do stołu.',{money:80,cost:120}),
   buy('Bochenek',25,'Dostajesz jeszcze ciepły bochenek owinięty w wczorajszą gazetę.'),
   owns(s,'Gorące jajko')&&act(s,'soldEgg','Sprzedam Bolkowi jajko za 3 zł.','Bolek chowa je szczypcami do puszki po herbacie. Puszkę wynosi na podwórze.',{money:300,remove:['Gorące jajko']}),
@@ -825,11 +942,11 @@ function work(s,id){
    'Dzwoni klamka. Rozalia kładzie na kontuarze odłamany koniec dyszla.',
    [1,'To sobie, Bolku, wybierz. Albo mi oddasz moje trzy złote, albo kupisz księdzu nowy dyszel.'],
    'Jeszcze dobrze nie skończyła mówić, a Bolek już jej odliczył drobnymi.'),{relations:{Rozalia:2,Bolek:-1},village:'Rozalia odzyskała swoje trzy złote. Bolek do wieczora klął na oba przejazdy.'}),
-  d===18&&p===2&&!f.retreat&&act(s,'spied','Usiądę przy piecu, gdzie Janek rozmawia z Walentym.',D(
+  hours.jan==='bolek'&&!f.retreat&&act(s,'spied','Usiądę przy piecu, gdzie Janek rozmawia z Walentym.',D(
    'Walenty kreśli coś na odwrocie jadłospisu. Janek dwa razy prowadzi paznokciem wzdłuż tej samej linii, od szosy do olszyny.',
    [26,'Przyjedź, jak się ściemni. Jakby kto pytał, jedziesz po torf. Konia zostaw przy drodze.'],
    'Walenty wyjmuje z portfela złożoną we czworo kartkę. Kiedy Janek próbuje rozłożyć ją na stole, Walenty przytrzymuje mu rękę. Dopiero gdy Bolek odchodzi z piwem do drugiej izby, Janek zagląda do środka. Potem wsuwa kartkę za cholewę.'),{flags:['lead','wal']}),
-  d===18&&p===2&&f.retreat&&act(s,'spied','Przysiądę za plecami Janka i Walentego.',D(
+  hours.jan==='bolek'&&f.retreat&&act(s,'spied','Przysiądę za plecami Janka i Walentego.',D(
    [17,'Proszę mi przeliczyć. Tu jest całe pięć.'],
    'Walenty przysuwa banknot z powrotem do Janka i bardzo starannie rozprostowuje zagięty róg.',
    [26,'Bez kwitu ani grosza. W czwartek będę miał księgę przy sobie. Poczekam przy przeładunku.']),{flags:['wal']}),
@@ -838,21 +955,21 @@ function work(s,id){
    'Przy nazwisku Wyrzyka Bolek przytrzymuje kciukiem jedną z dwóch kolumn. Odsłonił tylko tę z wpłatami. Ostatnie dwie pozycje dzieli cała zima.',
    [6,'Jak chcesz wiedzieć, co od niego biorę, to widać. O resztę pytaj jego.']),{flags:['credit']}),
   f.bolekCredit&&act(s,'bolekFavour','„Przez całą zimę nie przyniósł ani grosza?”',D(
-   (s.relations.Bolek||0)<0?[6,'A tyś mi zawsze w porę przynosił?']: [6,'Przyniósł. O, tędy.'],
+   (s.relations.Bolek||0)<0?[6,s.hero==='milk'?'A tyś mi zawsze w porę przynosiła?':'A tyś mi zawsze w porę przynosił?']: [6,'Przyniósł. O, tędy.'],
    'Bolek stuka podeszwą w podłogę. Pod stołem widać jeszcze jasny prostokąt nowych desek.',
    [6,'Trzy niedziele mi tu klęczał z młotkiem. Miałem mu za to w zeszycie kreski stawiać?']),
    {cost:4})];
  if(id==='kuznia'&&!night)return [
   ...(s.hero==='priest'?smithTalk(s):[]),
   d>=17&&act(s,'hook',d===17&&open?'Zapytam Hankę, komu szykuje ten hak.':'„Pani Haniu, a po co komu taki hak jak ten na rysunku?”',D(
-   [2,d===17&&open?'Wyrzykowi. Szpadel mi przyniósł do oklepania, a potem wyjął z worka jeszcze to.':'Niech się pan Wyrzyk tłumaczy. W poniedziałek zabrał razem ze szpadlem.'],
+   [2,d===17&&open?'Wyrzykowi. Jeszcze w sobotę szpadel mi przyniósł do oklepania, a potem wyjął z worka jeszcze to.':'Niech się pan Wyrzyk tłumaczy. W poniedziałek zabrał razem ze szpadlem.'],
    d===17&&open?'Kiedy Hanka unosi hak, dostrzegasz na stali maleńką siódemkę.':'Hanka kładzie na rysunku pilnik. Wyrwa w zębach wypada po wewnętrznej stronie łuku.',
    [2,'Za oba zapłacił z góry. Żeby ci tak wszyscy.']),{flags:['lead']}),
   f.hook&&act(s,'hookEdge','„Do czego mu ostry hak?”',D(
    [2,'Jakbym wiedziała, tobym mu powiedziała, czy dobrze wymyślił.'],
    'Hanka zgina kawałek drutu i zahacza nim o ucho wiadra. Pokazuje, w którym miejscu Janek kazał jej wyprowadzić ostrze.',
    ['ja','Przecież jak pociągnie, to przetnie.'],[2,'No. To samo mu mówiłam. A on na to, że właśnie o to chodzi.']),{cost:4}),
-  d===17&&open&&noticed(s,'sleeve',[4,16])&&act(s,'sleeveAsk','„Janku, skąd masz tę kartkę?”',D(
+  hours.jan==='kuznia'&&noticed(s,'sleeve',[4,16])&&act(s,'sleeveAsk','„Janku, skąd masz tę kartkę?”',D(
    [17,'Dajże, jeszcze mi tu spalisz.'], 'Wyrywa kartkę znad paleniska. Na odwrocie widać szkic drogi przez olszynę. W rogu widnieje kwota czterdziestu złotych.'),{flags:['lead','credit']}),
   buy('Łom',120,'Hanka podgina końcówkę łomu i dla próby wyciąga nim gwóźdź z roboczego stołu.'),
   buy('Latarnia',85,'Hanka dolewa nafty do pełna i uczy cię tak podkręcać knot, żeby nie kopcił.'),
@@ -927,7 +1044,7 @@ function work(s,id){
    'Janek zeskakuje na ziemię. Mężczyzna z łodzi daje mu znak ręką, a drugi człowiek obchodzi wóz od tyłu. Przez chwilę dzieli cię od niego tylko pień olchy.'),
    {cost:s.left,flags:['witness']})
  ];
- if(id==='olszyna'&&d===18&&p===1&&!f.wireDone){
+ if(id==='olszyna'&&hours.jan==='olszyna'&&!f.wireDone){
   const safe=noticed(s,'loop',[4,16])||f.cable;
   const saved={flags:['wireDone','invite','lead'],relations:{Janek:2},village:'Janek zabrał z olszyny tylko tyle przewodu, ile zdążył wcześniej odciąć.'};
   const hurt={flags:['wireDone','invite','lead','limp'],hp:-2,village:'Do domu Janek wracał o lasce. Helena do późna zszywała mu rozcięty but.'};
@@ -1386,10 +1503,14 @@ function defineParish(){
   ],sat(19,30))];
  });
 
- S('prSmith',0,2,'Podkowa na kredyt',s=>D(
-  s.flags.prWireAnswer?'Przy otwartych drzwiach Hanka układa gwoździe według długości.':'Kowalka odwiesza zwój na kołek. Na skórzanym fartuchu ma wypalone drobne dziurki.',
-  s.flags.prWireShow?'Hanka zgarnia z blatu sprzączki do blaszanej miski.':s.flags.prWireAsk?'Z podwórza dobiega brzęk. Chłop wysypuje na kowadło zawartość obu kieszeni.':'Z podwórza słychać jeszcze pobrzękiwanie luźnej podkowy.'
- ),s=>[...deadline(s,smithTalk(s),sat(19,30)),go('Zostawię Hankę przy robocie. Wyjdę na drogę.','prExplore')]);
+ S('prSmith',0,2,'Podkowa na kredyt',s=>{
+  const f=s.flags;
+  if(s.log.at(-1)?.topic==='prForge')return D('Hanka czeka na odpowiedź. Z podwórza słychać jeszcze, jak przy każdym kroku klaczy podkowa pobrzękuje o kamienie.');
+  return D(f.prWireShow?'Na półce po pudełku zostało jasne kółko w pyle. Hanka zgarnia z blatu sprzączki do blaszanej miski.':
+   f.prWireAsk?'Na najwyższej półce widać róg pudełka po gwoździach. Pod nim Hanka wiesza pęk takich samych drutów jak ten, który przyniósł gospodarz.':
+   'Zwój, który przyniósł gospodarz, wisi na kołku przy drzwiach. Oba końce drutu są ucięte tuż przy mosiężnych tulejkach.',
+   f.prWireAnswer?'Przez otwarte na oścież drzwi widać czarny ślad pod zawiasem.':null);
+ },s=>[...deadline(s,smithTalk(s),sat(19,30)),go('Zostawię Hankę przy robocie. Wyjdę na drogę.','prExplore')]);
  const retired=s=>s.time>=sat(21,30);
  S('prSupper',0,28,'Przy stole',s=>D(
   !s.flags.prLeonMet?[3,'Na kogo właściwie mam jutro ludziom zapowiedzieć kazanie?']:
@@ -1445,9 +1566,13 @@ function defineParish(){
     f.prDiscTalk&&!late(s)&&doOnce(s,'prRemovePad','Podsunę pod rondel deskę i poproszę, żeby Józefa odłożyła znalezisko.',4,[
      [28,'To ksiądz będzie mi teraz szorował stół?'], 'Podsuwasz jej jeszcze drugą deskę. Gospodyni chowa obie do kredensu, a zieloną podkładkę wynosi na podwórze.'
     ]),
-    !late(s)&&doOnce(s,'prDinnerJan',f.prWireAsk||f.prSacristy?'„A ten skup pod kościołem to czyj pomysł?”':'„Dużo ludzi zostaje po sumie?”',5,[
-     [3,'Pół wsi. Jan Wyrzyk skupuje pod kościołem części z maszyn. Miał stać przy karczmie, ale mu tam w zeszłym roku odważniki przepili. Teraz przychodzi do nas z własną wagą.'],
-     [28,'I z moim taboretem. Ksiądz proboszcz by mu jutro przypomniał.']
+    !late(s)&&doOnce(s,'prDinnerJan',f.prDiscTalk?'„A ten skup pod kościołem to czyj pomysł?”':f.prSacristy?'„Kogo ksiądz prosi w ogłoszeniach, żeby ze złomem poszedł gdzie indziej?”':f.prWireAsk?'„Gdzie Wyrzyk kupuje od dzieci te końcówki z drutu?”':'„Dużo ludzi zostaje po sumie?”',5,[
+     [3,f.prDiscTalk?'Jana Wyrzyka. Wiosną prosił, żebym mu pozwolił stanąć przy murze. U Bolka mu raz odważniki przepili.':
+      f.prSacristy?'Jana Wyrzyka. Pozwoliłem mu stanąć pod murem, a on mi w zeszłą niedzielę tak zastawił bramę, że chrzciny musiałem wpuścić przez zakrystię.':
+      f.prWireAsk?'Jan Wyrzyk? Tu, pod samym kościołem. Zaraz po sumie. A mówił mi, że dzieci odgania.':
+      'Pół wsi. Odkąd Jan Wyrzyk skupuje pod murem żelastwo, do obiadu się stamtąd nie ruszą.'],
+     'Józefa przestaje zeskrobywać spaleniznę ze skórki chleba.',
+     [28,'Jak go ksiądz jutro zobaczy, niech mu ksiądz powie, że ja też czasem muszę na czymś usiąść. Taboret mi wziął w maju.']
     ]),
     !late(s)&&doOnce(s,'prPay','„Kiedy tu księdzu wypłacają pieniądze?”',5,[
      'Proboszcz przestaje obierać jabłko. Z długiej spirali skórki odcina paznokciem niewielki kawałek.',
@@ -1624,7 +1749,7 @@ function defineParish(){
   if(f.prLied)return 'Przez sen powtarzasz sobie zdanie po zdaniu, co powiedziałeś za kratką. Rano masz wciąż na końcu języka pierwsze słowa drugiej wersji.';
  }
  S('prNight',0,59,'Okno nad sadem',s=>D(
-  'Gdy zamykasz drzwi swojej izby, po podłodze idzie przeciąg. Przesuwasz świecę w głąb parapetu. W oknie, między odbiciem własnej twarzy a płomieniem, widać ścieżkę na cmentarz.',
+  s.log.at(-1)?.topic==='prLight'?'W swojej izbie układasz jajko w spodku pod świecą. Z dołu dochodzi jeszcze gdakanie.':'Gdy zamykasz drzwi swojej izby, po podłodze idzie przeciąg. Przesuwasz świecę w głąb parapetu. W oknie, między odbiciem własnej twarzy a płomieniem, widać ścieżkę na cmentarz.',
   !s.flags.prLight?'Zza drzew przebija światło w oknie zakrystii. Ktoś tam chodzi z lampą, raz po raz przesłaniając ją sobą.':null,
   s.flags.prMidnight||s.flags.prChest?s.flags.prFourth?'Zegarek idzie już jak należy. Na północy obie wskazówki stały dość długo, żeby odliczyć kilkadziesiąt uderzeń serca.':
    'Kładziesz zegarek obok zapisków wikarego. Przy rysunku wieży widnieje godzina dwunasta w nocy.':null,
@@ -1642,10 +1767,13 @@ function defineParish(){
    ),{face:60,cost:sun(0)-s.time+1,flags:['prFourth'],san:-1,self:'O północy na wieży słyszysz pod stopami głos czwartego dzwonu.'}),
    ...deadline(s,[
     doOnce(s,'prLight',f.prLinen?'Zajrzę do oświetlonej zakrystii przez boczne drzwi.':'Obejdę kościół i zajrzę przez okno zakrystii.',f.prLinen?20:40,[
-     'Przy szafie z ornatami Józefa stoi na krześle z miotłą w ręce. Kiedy ostrzegawczo stukasz w szybę, miotła wylatuje jej z rąk.',
-     [28,'Niech ksiądz łapie!'],
-     'Spod szafy wybiega kura. Za drzwiami stoi w koszyku sześć jajek. Józefa liczy je jeszcze raz, zanim da ci jedno do kieszeni.',
-     [28,'Tyle czasu, żebym ja jej po stodołach szukała.']
+     f.prLinen?'Klucz obraca się ze zgrzytem. Ledwie uchylasz boczne drzwi, Józefa odwraca się na krześle i wymachuje w twoją stronę miotłą.':
+      'Stajesz na podmurówce. Przez szybę widzisz Józefę, jak z krzesła zagląda za szafę z ornatami. Stukasz w okno. Gospodyni odsuwa zasuwkę i wychyla się do ciebie.',
+     f.prLinen?[28,'Drzwi! Niech ksiądz zamknie!']:[28,'Niech ksiądz stanie przy drzwiach. Tylko prędko!'],
+     f.prLinen?'Zatrzaskujesz je tuż przed dziobem burej kury. Ptak zawraca i pakuje ci się pod sutannę. Nim Józefa zejdzie z krzesła, trzymasz już kurę pod pachą.':
+      'Ledwie dobiegasz do bocznych drzwi, kiedy z zakrystii wypada kura. Udaje ci się przycisnąć ją połami sutanny do ściany. Józefa odbiera ją od ciebie na progu.',
+     [28,'Trzy tygodnie ją po stodołach ganiałam. A wie ksiądz, gdzie się niosła?'],
+     'Józefa odchyla rąbek obrusa w koszu na bieliznę. W zagłębieniu leży sześć jajek. Jedno, jeszcze ciepłe, wsuwa ci do kieszeni.'
     ],{add:['Jajko od Józefy']}),
     s.time<sat(23)&&doOnce(s,'prListenLeon','Przystanę pod drzwiami kancelarii, skąd słychać cichą rozmowę.',8,[
      [3,'Skoro już pan tu jest, niech pan sam zobaczy, co mi przynoszą.'],
@@ -1836,6 +1964,7 @@ const minutesByTopic={
  axle:30,moved:60,meeting:30,copy:60,files:90,spied:15,shortcut:30,
  scrap:60,silt:30,sink:30,kChicks:30,kTrack:30,kTrap:30,rListen:15,pSale:30
 };
+const cartTopics=new Set(['earlyPay','eggJan','janFloor','jdOldLetter','inquiry','reopen','janDebt','sketch','argue','refund','partner','tell','ropeJan','lightJan','town','farewell']);
 function act(s,key,label,reply,effects={},test=null,fail,failEffects={}){
  if(key&&s.flags[key])return null;
  const c=C(label,s.node,reply,effects,test,fail,failEffects);
@@ -1925,12 +2054,16 @@ function travelCost(s,to){
 }
 function bulletin(s){
  if(s.period===3)return s.day===20?'Zagrody Wyrzyków pilnuje już tylko pies. Rankiem kończy się rozdział.':'Jutro · '+news[s.day-15];
+ const {jan,back}=villageHours(s);
+ if(jan==='mleko'){
+  return 'Janek pojechał z mlekiem do Łomży. Wróci około '+RPG.clock(back)+(s.day===17?' i zajedzie prosto do kuźni.':'.')+(s.day===19?' Helena czeka z wykopkami na jego powrót.':' '+news[s.day-16]);
+ }
  if(s.period===2)return [
   'Pod wierzbą zostały po handlu dwie śrubki. U Bolka rozdają już karty.',
   'Za płotem u Rozalii słychać jeszcze piłowanie drewna. U Tośki dziewczynka znowu zanosi się kaszlem.',
   'W karczmie Bolek nakrył stolik za piecem dla dwóch gości. Jednym z nich jest Janek.',
   'U Wyrzyków pachnie pieczonym kartoflakiem. Zasiedli do kolacji.',
-   s.time>=RPG.at(20,21)?'Janek wyjechał o dziewiątej. Na trakcie od strony olszyny słychać jeszcze turkot kół.':'Janek wyruszy od Wyrzyków o dziewiątej. Pomocników zbiera pół godziny wcześniej.'
+   s.time>=janLeaves?'Janek wyjechał o dziewiątej. Na trakcie od strony olszyny słychać jeszcze turkot kół.':'Janek wyruszy od Wyrzyków o dziewiątej. Pomocników zbiera pół godziny wcześniej.'
  ][s.day-16];
  if(s.day===18&&s.period===1)return s.flags.wireDone?'Przez olszynę nikt już nie prowadzi bydła. Wieczorem Janek ma się z kimś spotkać u Bolka.':'Z olszyny słychać stukot łopat. Michał i Janek trafili na gruby przewód.';
  return news[s.day-16];
@@ -1958,11 +2091,11 @@ S('mapa',1,51,'Drogi i obejścia',s=>D('Jesteś tu · '+places[s.origin][0],bull
   c.ok.next=id;
   return c;
  })]);
-function calendar(s,id,janAway){
- const f=s.flags,d=s.day,p=s.period, night=p===3, open=p<2, jan={relations:{Janek:1}};
+function calendar(s,id,hours){
+ const janAway=hours.jan!=='wyrzyk',f=s.flags,d=s.day,p=s.period, night=p===3, open=p<2, jan={relations:{Janek:1}};
  if(id==='plac'&&!night&&d===20)return [
-  (f.order||f.spied||f.wheelTrack||f.sleeveAsk)&&s.time<=RPG.at(20,20,30)&&act(s,'searchParty','Poproszę Józwę, żeby zebrał ludzi na wieczór przy olszynie.',D(
-   [0,'Dobrze, tylko których? Ci od młyna przez rów po ciemku nie przejdą.'],
+  (f.order||f.spied||f.wheelTrack||f.sleeveAsk)&&s.time<=loadingEnds&&act(s,'searchParty','Poproszę Józwę, żeby zebrał ludzi na wieczór przy olszynie.',D(
+   [0,f.tell?'Od Heleny już wiem. Ilu nas trzeba?': 'Dobrze, tylko których? Ci od młyna przez rów po ciemku nie przejdą.'],
    'Na piachu pod wierzbą kreślisz drogę nad wodę. Józwa rozdziela ludzi. Z młyna pójdą szosą, Hanka z parobkami zabierze łódź.',
    [0,'Trzy razy w blachę. Jak usłyszysz, to już my.']),{cost:25,flags:['alert'],relations:{Józwa:1}})
  ];
@@ -1973,7 +2106,7 @@ function calendar(s,id,janAway){
    ['ja','A gdzie on ma pomost po drodze do Łomży?'],[33,'Też go o to spytałem.'],
    'Sawicki podnosi głowę. Przez otwarte wrota widać koniec drogi, tam gdzie od szosy odchodzi trakt do olszyny.'),{cost:8,self:'W olszynie można wypatrywać wozu od strony pomostu.'})
  ];
- if(id==='plac'&&d===16&&p===1)return [
+ if(id==='plac'&&hours.jan==='plac')return [
   s.hero==='milk'&&f.wladekHope&&!f.miCourt&&act(s,'miWalk','Podejdę do Władka. „No, prowadź”.',D(
    'Władek rusza tak raźno, że nim ci się uda zawiązać chustkę, jest już przy studni. Dopiero tam ogląda się za tobą.',
    ['ja','A ty ze mną idziesz czy przede mną?'],
@@ -1984,7 +2117,7 @@ function calendar(s,id,janAway){
   s.hero==='milk'&&act(s,'milkHaul','„Janku, nie chciałbyś dorobić przy mleku?”',D(
    [17,'A co byś dała od bańki?'],
    'Wymieniasz cenę. Janek chucha w zmarznięte dłonie i liczy po cichu, ile by zarobił do pierwszych śniegów.',
-   [17,f.jdNew?'Po piętnaście groszy za dzień, do czwartku. Jakbyś dała z góry, to mogę od jutra. Tylko w piątek rano musiałabyś sama.':'Jakbyś za tydzień dała z góry, to mogę od jutra. Tylko w piątek rano musiałabyś sama.'],
+   [17,f.jdNew?'Po piętnaście groszy za dzień, do czwartku. Jakbyś dała z góry, to mogę od jutra. We wtorek do dziewiątej muszę być już na szosie, a w piątek rano musiałabyś sama.':'Jakbyś za tydzień dała z góry, to mogę od jutra. Tylko w piątek rano musiałabyś sama.'],
    'Za plecami Janka Helena energicznie kiwa głową. Kiedy się do niej odwraca, już ogląda płótno na sąsiednim straganie.'),
    {...jan,flags:['lead']}),
   s.hero==='tramp'&&(f.sbWarned||f.sbPathKnown)&&act(s,'stAskRope','„Jasiu, a daleko ty się z tym wszystkim wybierasz?”',D(
@@ -2031,16 +2164,19 @@ function calendar(s,id,janAway){
    'Franek zagląda pod wóz. Metalowa rurka, na której Janek oparł dyszel, jest jeszcze ciepła od czyjejś dłoni. Chłopiec dopisuje kreskę i wydaje z kieszeni dwa grosze.',
    RPG.knows(s,RPG.actor(s),'rooster')?'Pod rachunkiem rozpoznajesz kogutka, którego Franek pokazywał ci w drodze. Tym razem ptak ma ogon na pół strony.':'Przy trzech krzyżykach na dole strony Franek dorysowuje kogutka.',
    [5,'Tej kartki to już tacie nie dam. Wczoraj sobie w taką samą śledzia zawinął.']),{relations:{Franek:1,Janek:1},flags:['invite']}),
-  act(s,'wal','Podejdę do pana w meloniku. Komu zbiera pieniądze?',D(
+  act(s,'wal',f.leonAid?'„Panie Walenty, a starczy Sawickiej na drogę?”':'Podejdę do pana w meloniku. „Dla kogo ta zbiórka?”',D(
    'Mężczyzna przykłada kartkę do pnia i zapisuje nazwisko ostatniej z wdów. Kiedy wkłada ołówek do kieszeni, dostrzegasz na jego rękawie wyszytą czerwoną jaskółkę.',
-   [26,'Dziś dla Sawickich. Pani Sawicka dostała odpowiedź ze szpitala w Białymstoku. Będzie za co pojechać, choćby i jutro.'],
+   [26,f.leonAid?'Do Białegostoku już ma. Teraz zbieram, żeby miała za co wrócić. Ze szpitala odpisali, że może przyjechać.':'Dziś dla Sawickich. Pani Sawicka dostała odpowiedź ze szpitala w Białymstoku. Będzie za co pojechać, choćby i jutro.'],
    'Na puszce pod tym samym ptakiem odczytujesz nazwę Bractwa Dobrego Powrotu.'),{relations:{Walenty:1}}),
   f.wal&&act(s,'deposit','Poczekam, aż Walenty przeliczy pieniądze.',
    'Gdy ostatnia gospodyni odchodzi, Walenty wyjmuje z własnego portfela banknot i wsuwa go Jankowi w dłoń. Franek próbuje zajrzeć ojcu pod łokieć. Janek odsyła go po drugą czapkę.',{flags:['lead']})];
  if(id==='plebania'&&!night)return [
-  act(s,'leonAid',f.wal||f.order||f.spied?'Zapytam proboszcza o Walentego.':'Zapytam, dla kogo zbierali po sumie do puszki z jaskółką.',D(
-   'Leon przekłada na biurku kwity pocztowe. Jeden z nich podaje ci przez stół.',
-   [3,'Syn organisty wrócił spod Permu. Widzisz tu tę sumę? Tyle kosztował sam bilet. Walenty pojechał po niego na własny koszt.']),{flags:['wal']}),
+  act(s,'leonAid',f.wal||f.order||f.spied?'„Księże proboszczu, można ufać temu Walentemu?”':'Zapytam, dla kogo zbierali po sumie do puszki z jaskółką.',D(
+   f.wal||f.order||f.spied?'Leon przekłada na biurku kwity pocztowe. Jeden z nich podaje ci przez stół.':
+    [3,'Dla Sawickiej, na drogę do Białegostoku. Sama by grosza nie wzięła, to Walenty zbiera na bilet.'],
+   f.wal||f.order||f.spied?[3,'Widzisz tę sumę? Tyle kosztował bilet dla syna organisty, żeby mógł wrócić spod Permu. Walenty sam po niego pojechał. Za swoje. Ja bym mu powierzył.']:
+    'Proboszcz zdejmuje okulary. Brzegiem chustki ściera z prawego szkła ślad kciuka.',
+   !f.wal&&!f.order&&!f.spied&&[3,'Miałem ogłosić z ambony, ale mnie prosiła, żebym choć nazwiska nie czytał.'])),
   f.leonAid&&RPG.knows(s,RPG.actor(s),'rooster')&&noticed(s,'receipt',[4,17])&&act(s,'prLook','„Księże proboszczu, mogę zobaczyć ten kwit z kogutkiem?”',D(
    'Leon przytrzymuje suszkę, jakby ją miał przed chwilą do czegoś przyłożyć. Wreszcie wysuwa spod niej kartkę. Przy nazwisku Jana Wyrzyka ktoś nagryzmolił ołówkiem „wypłacono pięć”.',
    ['ja',f.sleeveAsk||f.stWeight||f.order?'A te trzydzieści pięć?':'Za co mu zapłacili?'],
@@ -2052,13 +2188,13 @@ function calendar(s,id,janAway){
    'Kiedy wymieniasz nazwisko Wyrzyka, proboszcz zdejmuje okulary i zaczyna je wycierać skrajem sutanny.',
    [3,'Niech mi Janek zajdzie przed wyjazdem. Mam jeszcze jego pokwitowanie za zeszły rok. Może się tym razem upomni o resztę.']),{flags:['credit']})];
  if(id==='wyrzyk'){
-  const before=s.time<RPG.at(20,21),ready=d===20&&p===2&&before;
+  const before=s.time<janLeaves,ready=d===20&&p===2&&before;
   const trust=(s.relations.Janek||0)>=2||f.supper||f.work;
   // We wtorek wieczorem Walenty daje Jankowi szkic u Bolka. Do domu Janek wraca na noc.
   const canAsk=!night&&!janAway&&!f.order;
   const canShow=canAsk&&d>=19;
   const question=f.deposit?'Janku, za co zapłacił ci ten pan pod wierzbą?':
-   f.prLook?'Widziałem u proboszcza kwit na pięć złotych. Za co ci zapłacili?':
+   f.prLook?(s.hero==='milk'?'Widziałam':'Widziałem')+' u proboszcza kwit na pięć złotych. Za co ci zapłacili?':
    f.spied?'Janku, czemu Walenty kazał ci mówić, że jedziesz po torf?':
    f.sleeveAsk?'Kto ci obiecał te czterdzieści złotych z kartki?':
    f.milkHaul?f.jdNew&&!f.jdHired?'Janku, a czemu akurat w piątek nie możesz jechać?':'A dlaczego w piątek mam sama jechać z mlekiem?':
@@ -2092,9 +2228,9 @@ function calendar(s,id,janAway){
     [5,'Za stodołą jest drut aż do lasu. Spróbujemy?']),{relations:{Franek:1}}),
    d===17&&f.phone&&!night&&act(s,'receiver','Przyłożę puszkę do drutu. Franuś, odsuń się.',
     noticed(s,'echo',[4,15])?D('Wzdłuż zardzewiałego drutu biegnie lekkie drżenie. Z głębi puszki dobiega głos mężczyzny proszącego, żeby mu podać zapałki.',
-     [5,'Tato?'], p===2?'Janek chrapie na ławie pod oknem.':'Za płotem widać kuźnię. Janek obraca tam z Hanką olbrzymie koło.'):'Blacha dygocze przy uchu. Kiedy odrywasz ją od drutu, Franek zwija sznurek i chowa puszki pod ganek.',
+     [5,'Tato?'], hours.jan==='mleko'?'Na drodze z Łomży pusto. Kasztankę z wozem byłoby stąd widać aż po młyn.':p===2?'Janek chrapie na ławie pod oknem.':'Za płotem widać kuźnię. Janek obraca tam z Hanką olbrzymie koło.'):'Blacha dygocze przy uchu. Kiedy odrywasz ją od drutu, Franek zwija sznurek i chowa puszki pod ganek.',
     {san:-1,flags:['cable']}),
-   d===19&&open&&act(s,'work','Pomogę przy wykopkach. Helena płaci 90 gr i daje kolację.',D(
+   d===19&&open&&!janAway&&act(s,'work','Pomogę przy wykopkach. Helena płaci 90 gr i daje kolację.',D(
     'Zanim kończycie drugi zagon, Janek zaczyna rzucać najdrobniejsze ziemniaki wprost do kieszeni fartucha Heleny. Przy czwartym żona obraca się tak szybko, że trafia ją w dekolt.',
     [16,'Tego sobie sam wyjmiesz. Jak mały pójdzie spać.'],
     'Janek już do końca rzędu pracuje pilnie, choć raz po raz zerka na kuchenne okno.'),{cost:120,money:90,...jan,flags:['invite']},
@@ -2118,7 +2254,7 @@ function calendar(s,id,janAway){
     {cost:25,relations:{Janek:1},self:'Szewc przyjął dwie furmanki drewna w rozliczeniu za buty Franka.'}),
    f.school&&!f.boots&&!f.winterJob&&d===19&&p===2&&act(s,'declineJob','Nie będę im układać życia. Zostanę przy stole.',D(
     'Helena składa kartkę i chowa ją do koperty. Franek podsuwa ci pod stołem swój but. Od spodu ma już przybity kawałek wojskowego pasa.'),{cost:2}),
-   !night&&!f.boots&&!f.supper&&act(s,'bootTalk','Zapytam Helenę, co przywieźć Frankowi z targu.',D(
+   !night&&!hours.helenaAway&&!f.boots&&!f.supper&&act(s,'bootTalk','Zapytam Helenę, co przywieźć Frankowi z targu.',D(
     [16,'Jakby ci się gdzie trafiły tanie buty, to daj znać. On już mi do szkoły w moich chodzi.'],
     'Zsuwa ze stopy chodak i obraca go ku światłu. Przez piętę prześwituje długi, cienki jak włos pasek nieba.',
     [16,'A Janek oczywiście ma jakiś sposób. Jeszcze mi nie powiedział jaki.']),{flags:['lead'],relations:{Helena:1}}),
@@ -2156,6 +2292,7 @@ function calendar(s,id,janAway){
     [17,'Przysięgłem jej wtedy, że więcej do żadnego nie wlezę. A teraz mi powiedz, po co ja do niego mam włazić, jak ten kawałek cały jest na wierzchu?']),
     {flags:['credit']}),
    !night&&!janAway&&f.order&&act(s,'sketch','Obejrzę szkic pod światło.',D(
+    f.readForMe&&'Tuż pod dopiskiem, który przeczytał ci wikary, przez papier przebija druga, cieńsza kreska.',
     'Przez papier prześwituje starszy rysunek. Po kolana w wodzie stoi człowiek z hakiem. Od jego pasa biegnie kreska aż na brzeg, do korby, którą obraca drugi człowiek.',
     s.hero==='priest'?'Pod spodem odczytujesz „Nasłuch. Obsługa wyłącznie w dwie osoby”. Obok pieczęć polskiej jednostki i rok 1920.':
     f.jdDesk?'Podkładasz pod szkic jeden z rysunków, które znalazłaś w stole Kazika. W obu ten sam przegub. Dopiero teraz widać, co mocowano do jego drugiego końca.':s.hero==='milk'&&f.kazikTrail?'Kazik rysował takie same walce na odwrocie rachunków za koła. Teraz przypominasz sobie, jak długo przed wyjazdem szukał w stodole korby od sieczkarni.':
@@ -2163,11 +2300,11 @@ function calendar(s,id,janAway){
     ['ja','A kto będzie kręcił?'],
     'Janek obraca kartkę. Żeby mu pokazać człowieka na brzegu, musisz podnieść ją do światła jeszcze raz.',
     [17,'Miałem tylko odkręcić i przynieść. Zaraz, daj no bliżej…']),{flags:['warning'],self:'Na szkicu Walentego widać dwóch ludzi. Jeden stoi daleko od wraku.'}),
-   !night&&!f.winterJob&&(f.bootTalk||f.supper||f.order)&&act(s,'boots','Pożyczę Wyrzykom pięć złotych na buty.',D(
+   !night&&!hours.helenaAway&&!f.winterJob&&(f.bootTalk||f.supper||f.order)&&act(s,'boots','Pożyczę Wyrzykom pięć złotych na buty.',D(
     'Helena chce ci wcisnąć w ręce pół worka mąki. Kiedy odmawiasz, zapisuje dług na ostatniej stronie zeszytu Franka i chowa pieniądze do cukiernicy.',
     [16,'Do soboty. Jakby się co miało zmienić, to sama przyjdę.']),{money:-500,relations:{Helena:2,Janek:1}}),
    !night&&!janAway&&f.order&&!f.partner&&!f.retreat&&act(s,'argue','Namówię Janka, żeby oddał zaliczkę.',D(
-    f.winterJob?'Przypominasz Jankowi, że za buty już się z szewcem umówiliście.':f.jdHired?'Przypominasz Jankowi, że Helena widziała, jak umawialiście się na wożenie mleka. Prędzej czy później zapyta, skąd przy takiej stawce wzięło się u niego całe pięć złotych.':f.boots?'Przypominasz mu o pieniądzach w cukiernicy.':f.warning?'Jeszcze raz pokazujesz mu człowieka przy korbie.':f.cacheFound?'Opowiadasz o ubraniach ukrytych pod pomostem.':f.marshVoice?'Powtarzasz mu, co ci odpowiedziało z mgły.':f.files?'Rozkładasz na skrzyni kalkę z czerwonymi krzyżykami.':f.diaryRead?'Czytasz mu z notesu poprzednika, co słyszał w olszynie.':f.kazikTrail?'Pytasz, czy pamięta, po co poszedł tam Kazik.':null,
+    f.winterJob?'Przypominasz Jankowi, że za buty już się z szewcem umówiliście.':f.jdHired?'Przypominasz Jankowi, że Helena widziała, jak umawialiście się na wożenie mleka. Prędzej czy później zapyta, skąd przy takiej stawce wzięło się u niego całe pięć złotych.':f.boots?'Przypominasz mu o pieniądzach w cukiernicy.':f.sketch?'Jeszcze raz pokazujesz mu człowieka przy korbie.':f.readForMe?'Powtarzasz Jankowi słowa, które odczytał wikary. Gdy pytasz, kto z nim pójdzie, nie odpowiada.':f.cacheFound?'Opowiadasz o ubraniach ukrytych pod pomostem.':f.marshVoice?'Powtarzasz mu, co ci odpowiedziało z mgły.':f.files?'Rozkładasz na skrzyni kalkę z czerwonymi krzyżykami.':f.diaryRead?'Czytasz mu z notesu poprzednika, co słyszał w olszynie.':f.kazikTrail?'Pytasz, czy pamięta, po co poszedł tam Kazik.':null,
     'Janek długo skubie koniec sznura przy żłobie. W końcu spod obluzowanej deski wyciąga zwinięty w rurkę banknot.',
     [17,'Dobrze. Oddam mu przy przeładunku. Tylko bądź przy tym, żeby mi potem nie powiedział, że nie wziął.']),{flags:['retreat'],...jan},
     f.jdHired&&(f.jdHireWeek||f.jdDelivered)||f.winterJob||f.boots||f.warning||f.files||f.diaryRead||f.kazikTrail||f.marshVoice||f.cacheFound?null:[0,f.jdHired?13:16],D([17,'A Helenie co powiem, jak się upomni o te pięć złotych za owies?'], 'Zerka na puste miejsce pod żłobem, gdzie jeszcze przed niedzielą leżały worki z owsem.')),
@@ -2175,14 +2312,14 @@ function calendar(s,id,janAway){
    !night&&!janAway&&f.order&&!f.retreat&&!f.partner&&act(s,'partner','Zaproponuję spółkę przy wydobyciu walca.',D(
     [17,'Pół na pół. Pojedź ze mną w czwartek wieczorem. A jak nie zdążysz, to ci zostawię szpadel pod wierzbą. Przyjdziesz rano.'],
     'Pluje w dłoń i wyciąga ją ku tobie.'),{...jan}),
-   !night&&before&&f.order&&act(s,'tell',f.retreat?'Powiem Helenie, gdzie Janek ma oddać zaliczkę.':'Powiem Helenie o spotkaniu przy olszynie.',D(f.retreat?[16,'Przy olszynie? A tu już mu pięciu złotych oddać nie można?']:[16,'Przecież mi dał słowo.'],
+   !night&&before&&!hours.helenaAway&&f.order&&act(s,'tell',f.retreat?'Powiem Helenie, gdzie Janek ma oddać zaliczkę.':'Powiem Helenie o spotkaniu przy olszynie.',D(f.retreat?[16,'Przy olszynie? A tu już mu pięciu złotych oddać nie można?']:[16,'Przecież mi dał słowo.'],
     'Helena po omacku szuka za plecami ławy. Musisz podsunąć ją bliżej, żeby nie usiadła na podłodze.',
-    [16,'Pójdę do Józwy. Jakby się Janek do nocy nie pokazał, niech od razu tam ludzi pośle.']),{flags:['alert'],relations:{Helena:2,Janek:-1}}),
-   d===20&&open&&act(s,'harness','Pomogę przeszyć sprzączki przy chomącie.',D(
+    [16,f.searchParty?'To ja też pójdę z nimi. Gdzie ja znowu położyłam zapałki?':'Pójdę do Józwy. Jakby się Janek do nocy nie pokazał, niech od razu tam ludzi pośle.']),{flags:['alert'],relations:{Helena:2,Janek:-1}}),
+   d===20&&open&&!janAway&&act(s,'harness','Pomogę przeszyć sprzączki przy chomącie.',D(
     'Janek smaruje nić woskiem i podaje ci szydło. Gdy kończysz, z całej siły ciągnie za rzemień. Kasztanka ogląda się na niego z urazą.',
     [17,'Zniosłaby i dwa takie wozy. Tylko jej tego nie mów.']),{cost:120,...jan}),
-   d===20&&before&&owns(s,'Lina')&&act(s,'ropeJan','Przywiążę do wozu swoją linę.','Janek robi na końcu pętlę ratowniczą. W razie czego wystarczy wsunąć ramiona i mocno zacisnąć.',{remove:['Lina'],...jan}),
-   d===20&&before&&owns(s,'Latarnia')&&act(s,'lightJan','Dam Jankowi latarnię na drogę.','Janek zawiesza ją z tyłu wozu. Na desce zostaje okrągły ślad sadzy.',{remove:['Latarnia'],...jan}),
+   d===20&&before&&!janAway&&!night&&owns(s,'Lina')&&act(s,'ropeJan','Przywiążę do wozu swoją linę.','Janek robi na końcu pętlę ratowniczą. W razie czego wystarczy wsunąć ramiona i mocno zacisnąć.',{remove:['Lina'],...jan}),
+   d===20&&before&&!janAway&&!night&&owns(s,'Latarnia')&&act(s,'lightJan','Dam Jankowi latarnię na drogę.','Janek zawiesza ją z tyłu wozu. Na desce zostaje okrągły ślad sadzy.',{remove:['Latarnia'],...jan}),
    ready&&!f.farewell&&act(s,'town','„Heleno, a po co on o tej porze jedzie do Łomży?”',D(
     f.tell?[16,'Do jakiej Łomży? Przecież wiem już, gdzie się umówili!']:[16,'Żeby przed świtem miejsce zająć. Za kościołem mu się ostatnio przyszło ustawić, to same dewotki przychodziły.'],
     'Helena nasłuchuje, jak Janek krząta się przy wozie. Z kieszeni wyjmuje kawałek papieru po cukrze.',
@@ -2193,11 +2330,11 @@ function calendar(s,id,janAway){
     [17,'Helenko, a nie został tam jeszcze jeden placek?'],[16,'Jak ci czego trzeba, to zaraz Helenko. Masz pod kożuchem, dwa.'],
     f.winterJob?[5,'Tato, a do szewca zaniesiesz?']:[5,'Tylko mi nie kupuj z takimi frędzlami jak w zeszłym roku.'],
     'Janek obiecuje. Nim usiądzie na koźle, sprawdza jeszcze, czy supeł dobrze trzyma.'),{relations:{Franek:1}}),
-   ready&&s.time<=RPG.at(20,20,30)&&f.order&&act(s,'ride',f.retreat?'Pojadę z Jankiem oddać pieniądze.':'Pojadę z Jankiem do olszyny.',D(
+   ready&&s.time<=loadingEnds&&f.order&&act(s,'ride',f.retreat?'Pojadę z Jankiem oddać pieniądze.':'Pojadę z Jankiem do olszyny.',D(
     'Do dziewiątej pomagacie Helenie upchnąć worki pod siedzeniem. Na szosie Janek oddaje ci lejce. Przy ostatniej chałupie pokazuje palcem między drzewa.',
     'Resztę drogi jedziecie stępa. Kiedy po długim błądzeniu wśród rozlewisk trafiasz na drewniany pomost, ktoś daje wam latarnią znak.',
     [17,'Zostań przy koniu. Ja zaraz wracam.']),{cost:s.left,flags:['witness']}),
-   ready&&s.time<=RPG.at(20,20,30)&&(f.order||f.spied||f.sleeveAsk||f.wheelTrack)&&act(s,'trailCart','Puszczę wóz przodem. Pójdę za nim, trzymając się rowu.',D(
+   ready&&s.time<=loadingEnds&&(f.order||f.spied||f.sleeveAsk||f.wheelTrack)&&act(s,'trailCart','Puszczę wóz przodem. Pójdę za nim, trzymając się rowu.',D(
     'Póki Janek szykuje wóz, przechodzisz przez sad na drugą stronę szosy. Po dziewiątej koła zaczynają dudnić na moście. Na zakręcie turkot cichnie.',
     f.sleeveAsk?'Poznajesz rozwidlenie z kartki Janka. Przecinasz łąkę i nad wodą jesteś przed nim.':f.harness?'Po skrzypieniu świeżo przeszytego chomąta odnajdujesz wóz w ciemności.':'Kiedy już masz zawrócić, z prawej strony słyszysz parsknięcie. Podchodzisz na czworakach aż do skraju pomostu.'),
     {cost:s.left,flags:['witness']},f.sleeveAsk||f.harness?null:[4,15],

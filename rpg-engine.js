@@ -237,6 +237,8 @@ const RPG = (() => {
       visit(s,s.node);
     }
     if(!record(s.visited)||!Object.values(s.visited).every(v=>v===true))return null;
+    // Starsze demo uznawało rozmowę z Leonem za spotkanie z Walentym.
+    if(s.flags.leonAid&&s.flags.wal&&!s.flags.spied&&!s.log.some(l=>l.topic==="wal"))delete s.flags.wal;
     setTime(s,s.time);
     return s;
   }
@@ -269,6 +271,7 @@ const RPG = (() => {
     if (s.phase !== "choice") return;
     const choice = scene.choices[index];
     if (!choice || choice.used || choice.locked) return;
+    if(choice.latest!==undefined&&s.time>choice.latest)return;
     if(s.flags.jdNew&&choice.topic&&s.flags[choice.topic])return;
     if(s.hero==="tramp"&&/^(sb|st)[A-Z]/.test(choice.topic)&&s.flags[choice.topic])return;
     if(choice.topic&&choice.used===false&&s.flags[choice.topic]&&["prRound","prMichalina","prCounter"].includes(s.node))return;
