@@ -591,6 +591,10 @@ for(const fate of ['uwięziony','pod ziemią','ranny']){
  skip(s,20,2);
  if(fate!=='ranny'){step(s,'ride');step(s,fate==='uwięziony'?'anchor':'rush')}
  finish(s);assert.equal(s.fate,fate);
+ if(fate==='ranny'){
+  assert(!s.flags.witness&&!s.items.includes('Lina'));
+  assert.match(s.chapters.at(-1).village.join(' '),/sznur.*groblą/i);
+ }
 }
 {
  const s=prologue('priest');
@@ -1172,6 +1176,13 @@ function feathers(){
   assert.equal(s.node,'sbFoot');
   assert.equal(s.time,RPG.at(14,7,success?2:12));
   assert(!s.log.at(-1).check);
+  if(!success){
+   assert.match(scene(s).text,/Odstawiasz wieko/);
+   steps(s,'sbRoad','sbFoot');
+   assert.doesNotMatch(scene(reload(s)).text,/Odstawiasz wieko/);
+  }
+  steps(s,'sbRoad','sbBolek','sbYesterday');
+  assert.doesNotMatch(s.log.at(-1).result,/kartoflisko/i);
  }
  math.random=random;
  const s=RPG.start('tramp');
@@ -1183,6 +1194,8 @@ function feathers(){
  assert(s.flags.sbRescue);
  assert.equal(s.time,RPG.at(14,9));
  assert.equal(scene(s).choices.filter(c=>c.to==='sbRoad').length,1);
+ steps(s,'sbRoad','sbBolek','sbYesterday');
+ assert.match(s.log.at(-1).result,/kartoflisko/i);
 }
 // Pełna lub częściowa spłata, zarobek i zwrot depozytu muszą dać to samo saldo.
 for(const payment of ['praca','część','całość']){
@@ -1261,19 +1274,46 @@ for(const payment of ['praca','część','całość']){
  const lost=reload(t),erased=reload(t);
  step(erased,'trScrape');
  assert(erased.flags.sbShame&&!erased.flags.stachMemory&&!has(erased,'sbRemember'));
+ steps(erased,'sbRoad','sbBed','sbRoad','sbBed','sbSunday');
+ assert.match(scene(erased).text,/farby/);
+ assert(!has(erased,'stLie')&&!has(erased,'stConfess'));
  step(lost,'sbRemember',1);
  assert(lost.flags.stAskBolek&&!lost.flags.stachMemory&&!open(lost,'sbRemember'));
+ steps(lost,'trDate','sbRoad','sbBed','sbRoad','sbBed','sbSunday','stTrace');
+ assert(RPG.knows(lost,'Jadwiga','kazikSign')&&!RPG.knows(lost,'Jadwiga','kazikTogether'));
+ assert(open(lost,'stBlank')&&!open(lost,'stConfess'));
  step(t,'sbRemember');
- assert(t.flags.stachMemory&&!t.flags.stConfess);
+ assert(t.flags.stachMemory&&!t.flags.sbShame&&!t.flags.stConfess);
  assert.equal(t.log.at(-1).reply[0],34);
+ for(const choice of ['sbOwn','sbDenyFault']){
+  const u=reload(t),blame=choice==='sbOwn';
+  step(u,choice);
+  assert(u.flags.stachMemory&&!!u.flags.sbShame===blame&&!has(u,'sbOwn')&&!has(u,'sbDenyFault'));
+  steps(u,'sbRoad','sbBed','sbRoad','sbBed','sbSunday');
+  assert.equal(open(reload(u),'stApology'),blame);
+  if(blame){
+   step(u,'stApology');
+   assert(!RPG.knows(u,'Jadwiga','kazikTogether')&&!has(u,'sbOrderTools'));
+  }
+  assert(open(u,'stConfess'));
+ }
  steps(t,'sbRoad','sbBed','sbRoad','sbBed','sbSunday');
+ assert(!has(t,'stApology'));
  assert(open(t,'stConfess'));
+ const nearNoon=reload(t);
+ RPG.advanceTime(nearNoon,RPG.at(16,11,56)-nearNoon.time);
+ assert(!open(nearNoon,'stConfess'),'S6 · zanim Stach zacznie wyznanie, musi mieć czas choćby na odmowę przy Janinie');
  const lie=reload(t);
  step(lie,'stLie');
  assert(RPG.knows(lie,'Jadwiga','kazikDenial')&&!RPG.knows(lie,'Jadwiga','kazikTogether'));
  assert(!has(lie,'stBlank')&&open(lie,'stConfess'));
  step(lie,'stConfess');
  assert(RPG.knows(lie,'Jadwiga','kazikTogether'));
+ const atHome=reload(t);
+ steps(atHome,'stAvoid','plac');enterVillage(atHome);
+ visit(atHome,'klos');steps(atHome,'stLie',/daj mi chwilę/i);
+ visit(atHome,'studnia');visit(atHome,'klos');step(atHome,'stConfess');
+ assert.doesNotMatch(atHome.log.at(-1).result,/Pod wierzbą mówiłeś/i);
  const e=scene(t);
  RPG.choose(t,e,e.choices.findIndex(c=>c.topic==='stConfess'));
  const spoken=reload(t);
@@ -1281,21 +1321,53 @@ for(const payment of ['praca','część','całość']){
  assert(RPG.knows(spoken,'Jadwiga','kazikTogether')&&!RPG.knows(spoken,'Janina','kazikTogether'));
  RPG.advance(spoken);
  assert(open(spoken,'stRepeat')&&open(spoken,'stAlone')&&open(spoken,'stRefuse'));
+ assert(!scene(spoken).choices.some(c=>c.ok?.next==='plac'||c.topic==='sbOrderTools'),
+  'S6 · zanim Stach odpowie Janinie lub odejdzie, nie handluje z Jankiem i nie czeka do południa');
  for(const action of ['stAlone','stRefuse','stRepeat']){
   const u=reload(spoken);
   step(u,action);
   assert.equal(RPG.knows(u,'Janina','kazikTogether'),action==='stRepeat');
   assert(RPG.knows(u,'Jadwiga','kazikTogether'));
-  if(action==='stRefuse')continue;
+  if(action==='stRefuse'){
+   assert(open(u,'sbOrderTools'));
+   step(u,'plac');enterVillage(u);visit(u,'klos');
+   assert(open(u,'stRepeat')&&!RPG.knows(u,'Janina','kazikTogether'));
+   continue;
+  }
+  assert(!has(u,'sbOrderTools')&&open(u,'stPart'),'S6 · po odpowiedzi można dokończyć rozmowę lub świadomie odejść');
   step(u,'stBoots');
   assert.equal(RPG.knows(u,'Janina','boots'),action==='stRepeat');
   assert(RPG.knows(u,'Jadwiga','boots'));
+  assert(open(u,'stLead')&&open(u,'stDecline')&&!has(u,'sbOrderTools'));
+  const left=reload(u);
+  step(left,/daj mi chwilę/i);
+  assert(open(left,'sbOrderTools')&&!left.flags.stLead&&!left.flags.stDecline);
   steps(u,action==='stRepeat'?'stLead':'stDecline','plac');
   RPG.advance(u);
   visit(u,'niemiec');
   assert.equal(open(u,'stVisit'),action==='stRepeat');
   if(action==='stRepeat')step(u,'stVisit');
  }
+}
+// S2. Znalezisko ze skrytki daje dodatkowe pytanie u kupca tylko po jego zbadaniu.
+for(const search of [true,false]){
+ const s=RPG.start('tramp');
+ steps(s,'sbFoot','sbCabin','sbCache');
+ if(search)step(s,'sbPaper');
+ const t=reload(s);
+ steps(t,'sbRoad','sbBed','sbRoad','sbPier','sbTrader');
+ assert.equal(has(t,'sbCompare'),search);
+ if(search){
+  settleOnce(t,'sbCompare');
+  assert(t.flags.sbList&&open(t,'sbBuyer'));
+  const sold=reload(t);
+  settleOnce(sold,'sbTradePaper');
+  assert(sold.money===t.money+100&&!sold.items.includes('Papier z odciskiem numeru')&&!has(sold,'sbPocketPaper'));
+  step(t,'sbPocketPaper');
+  assert(t.items.includes('Papier z odciskiem numeru')&&!has(t,'sbTradePaper'));
+ }else step(t,'sbList');
+ step(t,'sbBuyer');
+ assert.equal(scene(t).choices.find(c=>/Pójdę za nim/.test(c.label)).test[1],search?12:16);
 }
 // S3. To samo okno wizyty, ale po wyładunku mąki ucieczka trwa dłużej.
 {
@@ -1322,36 +1394,214 @@ for(const payment of ['praca','część','całość']){
   step(t,'sbBolek');
   assert(!scene(t).choices.some(c=>c.to==='sbCan'));
  }
- steps(s,'sbDry14',/Zaczekam/,/Zaczekam/,'sbCan','sbMend',/furtki/,'sbEvening','sbSmith');
+ steps(s,'sbDry14',/Zaczekam/,/Zaczekam/,'sbCan','sbMend',/furtki/,'sbEvening');
  assert(s.flags.sbRing&&!s.flags.stachMemory);
+ assert(open(s,'sbStory')); // sam pierścionek, bez obowiązku opowiadania życiorysu
+ const bills=reload(s);
+ step(bills,'sbStory');
+ const random=math.random,threshold=15-RPG.checkRoll(bills,[4,15],10).mod;
+ for(const success of [false,true]){
+  const u=reload(bills);
+  math.random=()=>(threshold-(success?1:2))/20;
+  assert.equal(/pokwitowania/.test(scene(u).text),success);
+  assert.equal(u.hidden.sbLedgerLook,success);
+  math.random=()=>assert.fail('Ponowny rzut na pokwitowania u Bolka');
+  assert.equal(open(reload(u),'sbLedger'),success);
+  math.random=random;
+  if(!success)continue;
+  settleOnce(u,'sbLedger');
+  assert(RPG.knows(u,'tramp','shoeSlip')&&!RPG.knows(u,'Jadwiga','shoeSlip'));
+  steps(u,'sbRoad','sbBed','sbRoad','sbBed','sbSunday','plac');enterVillage(u);
+  visit(u,'bolek');step(u,'stReceipt');
+  assert.match(u.log.at(-1).result,/zakładkę/);
+  assert(!u.flags.stachMemory&&!u.flags.stRecall);
+ }
+ steps(s,'sbJobTalk','sbSmith');
  steps(s,'sbBolek','sbEvening');
- assert(!has(s,'sbSmith')&&!has(s,'sbFarm')&&s.stats[3]===15);
- steps(s,'sbRiver','sbLand','sbStory');
+ assert(!scene(s).choices.some(c=>c.to==='sbJobTalk')&&s.stats[3]===15);
+ const savings=reload(s);
+ steps(savings,'sbFrontTalk','sbAttack','sbWhyTalk','sbGrief');
+ assert(!RPG.knows(savings,'Bolek','sbGrief')&&!open(savings,'sbStory'));
+ const lie=reload(savings);
+ const quiet=reload(savings);
+ step(quiet,'sbSilent');
+ assert(quiet.flags.sbGrief&&!RPG.knows(quiet,'Bolek','sbGrief')&&!open(quiet,'sbTellReason'));
+ steps(quiet,'sbRoad','sbBed','sbRoad','sbBed','sbSunday','plac');enterVillage(quiet);
+ visit(quiet,'bolek');
+ step(quiet,'stReturnReason');
+ assert(!RPG.knows(quiet,'Bolek','sbGrief'));
+ settleOnce(quiet,'sbTellReason');
+ assert(RPG.knows(quiet,'Bolek','sbGrief')&&!has(quiet,'stReturnReason'));
+ steps(savings,'sbTellReason','sbStory','sbRoad','sbBed','sbRoad','sbBed','sbSunday','plac');
+ assert(RPG.knows(savings,'Bolek','sbGrief')&&!RPG.knows(savings,'Bolek','doctorStory'));
+ enterVillage(savings);
+ assert(open(savings,'stHedgehog')&&!savings.flags.weigh);
+ visit(savings,'warsztat');step(savings,'stBeam');
+ const question=scene(reload(savings)).choices.find(c=>c.topic==='stFund');
+ assert(question&&!question.locked);
+ assert.doesNotMatch(question.label,/z kim/i,'S3 · po rozmowie z Bolkiem Stach wie, z kim odkładał pieniądze');
+ step(savings,'stFund');
+ steps(lie,'sbFib','sbRoad','sbBed','sbRoad','sbBed','sbSunday','plac');
+ assert(!RPG.knows(lie,'Bolek','sbGrief')&&RPG.knows(lie,'Bolek','doctorStory'));
+ enterVillage(lie);
+ assert(!lie.flags.weigh&&open(lie,'stHedgehog'));
+ settleOnce(lie,'stHedgehog');
+ assert.equal(lie.relations.Franek,1);
+ visit(lie,'bolek');step(lie,'stDoctor');
+ for(const answer of ['stAdmitFib','stKeepFib']){
+  const u=reload(lie);
+  step(u,answer);
+  assert(u.flags.sbGrief&&u.flags.sbFib&&!has(u,'stAdmitFib')&&!has(u,'stKeepFib'));
+  assert.equal(RPG.knows(u,'Bolek','doctorLie'),answer==='stAdmitFib');
+  assert.equal((u.relations.Bolek||0)-(lie.relations.Bolek||0),answer==='stAdmitFib'?-1:0);
+ }
+ steps(s,'sbFrontTalk','sbRiver','sbWhyTalk','sbLand','sbTellReason','sbStory');
  assert(!s.flags.sbDrank&&!s.flags.stachMemory&&s.flags.stAskBolek);
  steps(s,'sbRoad','sbBed','sbRoad');
  assert(scene(s).choices.some(c=>c.ok?.next==='sbHome'));
- steps(s,'sbHome','sbStash','sbRoad','sbForge','sbInspect','sbHammer');
+ steps(s,'sbHome','sbDoor','sbStash','sbRoad','sbForge','sbInspect','sbHammer');
  assert.deepEqual([s.money,s.log.at(-1).cost,s.relations.Hanka],[115,30,1]);
- assert(s.items.includes('Zdjęcie rodziców'));
+ assert(s.items.includes('Zdjęcie rodziców')&&s.items.includes('Bochenek'));
+}
+// S3. Gdy po Janku wchodzi Hanka, też można z nią porozmawiać i odprowadzić ją osobno.
+for(const guests of [[17],[2],[17,2]]){
+ const s=RPG.start('tramp');
+ steps(s,'sbFoot','sbRoad','sbBolek');
+ if(guests.includes(2))steps(s,'sbJob','sbOrder');
+ if(guests.includes(17))step(s,'sbWork');
+ steps(s,/Zaczekam/,/Zaczekam/,'sbCan','sbMend',/furtki/,'sbEvening');
+ if(guests[0]===2)RPG.advanceTime(s,RPG.at(14,19)-s.time);
+ for(const guest of guests){
+  assert(s.flags.sbRing&&!has(s,'sbStory'));
+  const [talk,help,end]=guest===17?['sbGuestTalk','sbPrivacy',19]:['sbHankaTalk','sbHankaPrivacy',20];
+  const late=reload(s);
+  RPG.advanceTime(late,RPG.at(14,end)-late.time-1);
+  assert(!open(late,talk)&&open(late,help));
+  step(s,talk);
+  assert(s.log.at(-1).reply.includes(guest));
+  step(s,help);
+  assert.equal(s.time,RPG.at(14,end));
+ }
+ assert(open(reload(s),'sbStory'));
+}
+// S3 → S4. Doświadczenie Stacha ma zastosowanie także bez rozmowy o Kaziku.
+{
+ const s=RPG.start('tramp');
+ steps(s,'sbFoot','sbRoad','sbBolek',/Zaczekam/,/Zaczekam/,'sbEvening');
+ for(const [job,place,task,cost] of [
+  ['sbFarm','sbCoat','sbHand',60],['sbRail','sbJan','sbMotor',20],
+  ['sbWoods','sbForest',null,15],['sbPoach','sbForest','sbSnare',10]
+ ]){
+  const t=reload(s);
+  steps(t,'sbJobTalk',job,'sbRoad','sbBed','sbRoad',place);
+  if(task)settleOnce(t,task);
+  assert.equal(t.log.at(-1).cost,cost,job);
+  if(job==='sbFarm')assert.equal(t.money,75);
+ }
+ for(const memory of ['sbPress','sbDead']){
+  const t=reload(s);
+  if(memory==='sbDead')steps(t,'sbWhyTalk',memory,'sbSilent');
+  else steps(t,'sbFrontTalk',memory);
+  steps(t,'sbRoad','sbBed','sbRoad','sbFoot','sbHull');
+  const health=t.hp;
+  step(t,'sbBrace',1);
+  assert(t.hp===health&&!t.log.at(-1).check&&t.items.includes('Złamane słuchawki')&&!has(t,'sbCrawl'));
+  steps(t,'sbRoad','sbBed','sbSunday','plac');enterVillage(t);
+  skip(t,18,1);visit(t,'olszyna');
+  assert.equal(open(t,'stProp'),memory==='sbDead');
+  if(memory==='sbDead'){
+   step(t,'stProp',1);
+   assert(t.flags.wireDone&&!t.flags.limp&&!t.log.at(-1).check&&t.relations.Janek===2);
+  }
+ }
+ for(const answer of ['sbTellReason','sbFib']){
+  const t=reload(s);
+  steps(t,'sbWhyTalk','sbTaste',answer,'sbRoad','sbBed','sbRoad','sbBed','sbSunday','plac');
+  enterVillage(t);
+  assert(!has(t,'stHedgehog'));
+  visit(t,'bolek');
+  assert.equal(open(t,'stOwnBottle'),answer==='sbTellReason');
+  if(answer==='sbTellReason'){
+   settleOnce(t,'stOwnBottle');
+   assert.match(t.log.at(-1).result,/kompot/);
+  }
+ }
+ const replies=new Set();
+ for(const memory of ['sbEvac','sbPress','sbLoot','sbDeserter','sbFord','sbAttack','sbRiver']){
+  const t=reload(s);
+  steps(t,'sbFrontTalk',memory,'sbRoad','sbBed','sbRoad','sbPier','sbWarm','sbWarmTalk','sbWarTalk');
+  assert(t.log.at(-1).reply.includes(82));
+  replies.add(t.log.at(-1).result);
+ }
+ assert.equal(replies.size,7,'S5 · każda wersja wojny wraca w rozmowie z ciepłym człowiekiem');
+}
+// S5 → S3. Rozmowa o przeprawie nie wybiera za gracza jego wojennego życiorysu.
+{
+ const s=RPG.start('tramp');
+ steps(s,'sbFoot','sbRoad','sbBed','sbRoad','sbPier','sbWarm','sbWarmTalk','sbFerry');
+ const t=reload(s);
+ steps(t,'sbRoad','sbBolek',/Zaczekam/,/Zaczekam/,'sbEvening','sbFrontTalk','sbFord');
+ assert(t.flags.sbFront&&t.node==='sbEvening');
+}
+// S4. Do zamknięcia musi zmieścić się również naprawa, nie tylko dojście.
+{
+ const s=RPG.start('tramp');
+ steps(s,'sbFoot','sbRoad','sbBed','sbRoad','sbForge','sbInspect');
+ RPG.advanceTime(s,RPG.at(15,16,30)-s.time);
+ const late=reload(s);
+ RPG.advanceTime(late,1);
+ assert(!open(late,'sbHammer'));
+ step(s,'sbHammer');
+ assert.deepEqual([s.time,s.money],[RPG.at(15,18),95]);
+}
+// S4. Najpierw lina, później klucz. Janek nie zamawia ponownie kupionej liny.
+{
+ const s=RPG.start('tramp');
+ steps(s,'sbFoot','sbRoad','sbBed','sbRoad','sbJan','sbOrderTools','sbRoad','sbForge','sbSpare','sbBuy',
+  'sbRoad','sbPier','sbStole','sbRoad','sbJan','sbRope');
+ const t=reload(s);
+ step(t,'sbToolSale');
+ assert.equal(t.money,35-30+50+50);
+ assert(t.flags.ropeJan&&!t.items.includes('Lina')&&!has(t,'sbRope'));
+ assert.doesNotMatch(t.log.at(-1).result,/A liny jakbyś|pamiętaj o mnie/i);
 }
 // S4. Pęknięty i sprawny klucz, odmowa ceny, skutek przy niedzielnej wadze.
-for(const bad of [false,true]){
+for(const [bad,price] of [[false,80],[true,50],[true,80]]){
  const s=RPG.start('tramp');
  steps(s,'sbFoot','sbRoad','sbBed','sbRoad');
  assert(!scene(s).choices.some(c=>c.ok?.next==='sbHome'));
  steps(s,'sbJan','sbOrderTools','sbRoad','sbForge','sbSpare',bad?'sbRust':'sbBuy');
  assert(!has(s,bad?'sbBuy':'sbRust'));
  steps(s,'sbRoad','sbJan');
- step(s,'sbPrice',bad?1:20);
+ if(!bad){
+  const loan=reload(s);
+  settleOnce(loan,'sbLend');
+  assert(!has(loan,'sbToolSale')&&!loan.items.includes('Klucz nasadowy'));
+  steps(loan,'sbRoad','sbBed','sbSunday');
+  const late=reload(loan);
+  step(late,'plac');
+  assert(late.items.includes('Klucz nasadowy')&&late.money===s.money);
+  settleOnce(loan,'sbReclaim');
+  assert(loan.items.includes('Klucz nasadowy')&&loan.money===s.money&&!has(loan,'sbToolSale'));
+  step(loan,'plac');
+  assert(!loan.log.at(-1).added.includes('Klucz nasadowy'));
+ }
+ step(s,'sbPrice',price===50?1:20);
  settleOnce(s,bad?'sbBadTool':'sbToolSale');
- assert.equal(s.money,85); // 35 + 50 albo 35 - 30 + 80
+ assert.equal(s.money,35+price-(bad?0:30));
  assert(!s.items.includes(bad?'Pęknięty klucz':'Klucz nasadowy'));
  steps(s,'sbRoad','sbBed','sbSunday');
  assert(!has(s,'sbPrice')&&!has(s,'sbBadTool')&&!has(s,'sbToolSale'));
  step(s,'plac');RPG.advance(s);
+ if(bad)assert.equal(reload(s).relations.Janek,-2,'Skutki oszustwa są niezależne od wybrania pytania o klucz');
+ assert(!has(s,'stRepay'));
  step(s,'sbCheckTool');
  assert.equal(s.relations.Janek,bad?-2:1);
  assert(!has(s,'sbCheckTool'));
+ if(bad){
+  settleOnce(s,'stRepay');
+  assert.deepEqual([s.money,s.log.at(-1).money,s.relations.Janek],[35,-price,-1]);
+ }else assert(!has(s,'stRepay'));
 }
 {
  const s=RPG.start('tramp');
@@ -1913,11 +2163,24 @@ for(const asked of [false,true]){
   assert.equal(has(t,'prLook'),success);
   assert.equal(scene(t).text.includes('koguci dziób'),success);
   if(success){
-   step(t,'prLook');visit(t,'wyrzyk');
+   const informed=reload(t);
+   skip(informed,17,0);visit(informed,'kuznia');informed.hidden.sleeve=true;
+   step(informed,'sleeveAsk');
+   assert.match(informed.log.at(-1).result,/czterdziestu złotych/);
+   visit(informed,'plebania');step(informed,'prLook');
+   assert.match(informed.log.at(-1).result,/trzydzieści pięć/);
+   step(t,'prLook');
+   const unknown=/trzydzieści pięć|czterdziest|czterdzieści|\b(?:35|40)\b/i;
+   assert.doesNotMatch(t.log.at(-1).result,unknown);
+   visit(t,'wyrzyk');
    assert(!has(t,'inquiry'));
    skip(t,16,2);
-   assert.match(scene(t).choices.find(c=>c.topic==='earlyPay').label,/kwit/);
+   const prompt=scene(t).choices.find(c=>c.topic==='earlyPay').label;
+   assert.match(prompt,/kwit/);
+   assert.doesNotMatch(prompt,unknown);
    assert(!has(t,'inquiry'));
+   skip(t,19,0);
+   assert.doesNotMatch(scene(t).choices.find(c=>c.topic==='inquiry').label,unknown);
   }
  }
  skip(s,17,0);visit(s,'toska');step(s,'prBundle');step(s,'prSisters');
@@ -1977,7 +2240,17 @@ for(const asked of [false,true]){
   assert(!has(sold,'stFix')&&!has(sold,'stSell'));
   step(t,'stFix');
   assert(t.items.includes('Gadająca ważka')&&!has(t,'stSell'));
+   const untrained=reload(t);
+   visit(untrained,'magazyn');
+   assert(!has(untrained,'stDecoy')&&!open(untrained,'files'));
   visit(t,'wiatrak');step(t,'stTeach');
+   visit(t,'magazyn');
+   assert(open(t,'stDecoy')&&!open(t,'files'));
+   const items=[...t.items];
+   settleOnce(t,'stDecoy');
+   assert(!t.flags.key&&open(t,'files'));
+   assert.deepEqual([...t.items],items);
+   step(t,'files');
   finish(t);
  }
  math.random=random;
@@ -2004,8 +2277,12 @@ for(const asked of [false,true]){
  step(s,'stTimeAgain');
  assert.match(s.log.at(-1).result,/siedemnaście|17/i);
  const late=reload(s),start=s.time;
- const early=reload(s);
- early.hidden.stPane=true;
+ const early=reload(s),random=math.random;
+ math.random=()=>0;
+ assert(!has(s,'stSaved'));
+ math.random=()=>.99;
+ assert(!has(reload(s),'stSaved')&&open(early,'stSaved'));
+ math.random=random;
  step(early,'stSaved');
  assert.equal(early.time,start+17);
  assert(!has(reload(early),'stGlass'));
@@ -2032,6 +2309,7 @@ for(const asked of [false,true]){
  visit(honest,'bolek');step(honest,'stReceipt');
  visit(honest,'klos');step(honest,'stReceiptOnly');
  assert(RPG.knows(honest,'Jadwiga','shoes')&&!RPG.knows(honest,'Jadwiga','kazikTogether'));
+ step(honest,'stMark');
  finish(honest);
  assert(!honest.flags.stRecall&&!honest.flags.stachMemory);
  step(s,'trSpade');assert(s.items.includes('Szpadel'));
@@ -2043,6 +2321,8 @@ for(const asked of [false,true]){
  visit(s,'klos');step(s,'stConfess');
  assert.doesNotMatch(scene(s).text,/Koza włożyła/);
  assert(!RPG.knows(s,'Janina','kazikTogether'));
+ assert(!scene(s).choices.some(c=>c.to==='mapa'));
+ step(s,'stRefuse');
  visit(s,'studnia');visit(s,'klos');
  assert(open(reload(s),'stRepeat'));
  settleOnce(s,'stRepeat');
@@ -2572,7 +2852,8 @@ for(const {id} of RPG.heroes){
  visit(s,'bolek');skip(s,18,2);step(s,'spied');noSketch(s);
  visit(s,'wyrzyk');noSketch(s);skip(s,19,0);
  step(s,'inquiry');assert.match(s.log.at(-1).result,/podał mu u Bolka/);
- skip(old,19,0);step(old,'reopen');
+ skip(old,19,0);assert(!has(reload(old),'reopen'));
+ steps(old,'work','reopen');
  for(const t of [s,away,old]){
   assert.equal(reload(t).items.filter(x=>x==='Szkic walca').length,1);
   assert(!has(t,'reopen')&&!has(t,'inquiry')&&has(t,'sketch'));
@@ -2585,6 +2866,172 @@ for(const {id} of RPG.heroes){
  assert(!has(s,'inquiry')&&!has(s,'reopen')&&!s.items.includes('Szkic walca'));
  step(s,'work');step(s,'reopen');step(s,'sketch');
  assert(s.flags.warning);
+}
+// I1. Przed wypadkiem można odejść. Rozmowa z dzieckiem jest dostępna także po pominięciu sceny.
+for(const {id} of RPG.heroes){
+ const s=prologue(id),away=reload(s);
+ visit(away,'wyrzyk');skip(away,17,0);
+ assert(!away.flags.weigh&&!away.flags.egg);
+ step(s,'weigh');
+ const burned=reload(s);
+ step(burned,/Podniosę gorące/,1);
+ assert(burned.flags.hand&&!burned.log.at(-1).check.success);
+ step(burned,'eggChild');assert.match(burned.log.at(-1).result,/twojej dłoni/);
+ step(s,'egg');
+ assert.equal(s.node,'plac');
+ for(const t of [s,away]){
+  assert(!open(t,'eggSource'));
+  step(t,'eggChild');
+  assert.equal(t.log.at(-1).result.includes('Józkiem'),id==='milk');
+  assert(open(reload(t),'eggSource'));
+  step(t,'eggSource');
+  assert(!open(t,'eggChild')&&!open(t,'eggSource'));
+  visit(t,'przystan');step(t,'eggBag');
+  visit(t,'plac');step(t,'eggReport');
+  assert(!open(reload(t),'eggReport'));
+  finish(t);
+  assert.match(t.chapters.at(-1).village.join(' '),/rozebrać schodki/);
+ }
+}
+// I3. Granicę można zakwestionować tylko do wtorkowego południa.
+{
+ const s=prologue('tramp');
+ visit(s,'magazyn');skip(s,18,0);assert(!open(s,'objection'));
+ step(s,'boundary');
+ const away=reload(s);
+ visit(away,'plac');skip(away,18,1);visit(away,'magazyn');
+ assert(!open(away,'objection'));
+ const last=clone(s);
+ RPG.setTime(last,RPG.at(18,11,45));assert(open(last,'objection'));
+ RPG.advanceTime(last,1);assert(!open(last,'objection'));
+ step(s,'objection');
+ for(const t of [s,away]){
+  visit(t,'wyrzyk');assert(!open(t,'stakeResult'));
+  skip(t,19,0);
+  assert.equal(open(reload(t),'stakeResult'),t===s);
+ }
+ step(s,'stakeResult');assert(!open(s,'stakeResult'));
+ finish(s);assert.match(s.chapters.at(-1).village.join(' '),/przesunął granicę/);
+ assert.match(s.chapters.at(-1).self.join(' '),/zastrzeżenie Heleny/);
+ assert.doesNotMatch(s.chapters.at(-1).self.join(' '),/jutro ma wymierzyć/i);
+}
+{
+ const s=prologue('priest');
+ visit(s,'magazyn');skip(s,18,0);assert(!open(s,'holdField'));
+ steps(s,'keyAsk','files');
+ const before=reload(s);
+ visit(before,'pastwisko');assert.doesNotMatch(scene(before).text,/tyczk/);
+ step(s,'holdField');visit(s,'pastwisko');
+ assert.match(scene(reload(s)).text,/tyczk/);
+}
+// I3. Rozmowa z Bolkiem o kredycie nie zastępuje zaufania Janka.
+{
+ const s=prologue('tramp');
+ visit(s,'wyrzyk');step(s,'bootTalk');visit(s,'bolek');step(s,'bolekCredit');
+ skip(s,19,0);visit(s,'wyrzyk');assert(s.flags.credit);
+ step(s,'inquiry',1);
+ assert.equal(s.log.at(-1).check?.success,false);
+ assert(!s.flags.order&&!has(reload(s),'reopen'));
+ steps(s,'work','reopen');
+ assert(s.flags.order&&s.items.includes('Szkic walca'));
+}
+// I4. Praca na zimę pozwala obejść się bez pożyczki. Gracz nadal może wybrać pożyczkę.
+{
+ const s=prologue('priest');
+ step(s,'frCount');visit(s,'wyrzyk');skip(s,19,2);
+ steps(s,'supper','school');
+ const cash=s.money,loan=reload(s);
+ step(loan,'declineJob');
+ assert(loan.money===cash&&open(loan,'boots')&&!open(loan,'winterJob'));
+ step(loan,'boots');
+ assert.equal(loan.money,cash-500);
+ assert(!open(loan,'winterJob'));
+ step(s,'winterJob');
+ assert(!open(s,'boots'));
+ step(s,'inquiry',1);
+ assert(s.flags.order&&!s.log.at(-1).check);
+ step(s,'argue',1);
+ assert(s.flags.retreat&&!s.log.at(-1).check);
+ assert.equal(s.money,cash);
+ finish(s);assert.match(s.chapters.at(-1).village.join(' '),/parą butów dla Franka/);
+}
+// I5. Sawicki daje niezależny trop. Poszukiwania ruszają również bez bohatera.
+{
+ const s=prologue('tramp');
+ skip(s,20,0);assert(!open(s,'searchParty'));
+ visit(s,'warsztat');step(s,'wheelTrack');visit(s,'plac');
+ const late=clone(s);
+ RPG.setTime(late,RPG.at(20,20,30));assert(open(late,'searchParty'));
+ RPG.advanceTime(late,1);assert(!open(late,'searchParty'));
+ step(s,'searchParty');
+ assert(s.flags.alert&&!open(reload(s),'searchParty'));
+ finish(s);
+ assert(!s.flags.witness);
+ assert.match(s.chapters.at(-1).village.join(' '),/ruszyły obie grupy.*worek z wozu Wyrzyków/);
+}
+// I4–I5. Trop wystarcza do zasadzki w olszynie. Samo pożegnanie nie daje prawa do jazdy.
+for(const clue of ['brak','spied','sleeveAsk','order']){
+ const s=prologue('tramp');
+ if(clue==='spied'){
+  visit(s,'bolek');skip(s,18,2);step(s,'spied');
+ }else if(clue==='sleeveAsk'){
+  skip(s,17,0);visit(s,'kuznia');s.hidden.sleeve=true;step(s,'sleeveAsk');
+ }else if(clue==='order'){
+  visit(s,'wyrzyk');step(s,'bootTalk');skip(s,19,0);step(s,'inquiry',20);
+ }
+ skip(s,20,1);
+ const bank=reload(s);
+ visit(bank,'olszyna');assert(!open(bank,'watchCart'));
+ skip(bank,20,2);
+ if(clue==='brak'){
+  assert(!open(bank,'watchCart'));
+  visit(s,'wyrzyk');skip(s,20,2);step(s,'farewell');
+  assert(!open(s,'ride')&&!open(s,'trailCart'));
+  continue;
+ }
+ assert(bank.flags[clue]);
+ if(clue!=='order')assert(!bank.relations.Janek&&!bank.flags.order);
+ RPG.advanceTime(bank,bank.left-30);
+ const late=clone(bank);RPG.advanceTime(late,1);
+ assert(!open(late,'watchCart'));
+ step(bank,'watchCart');
+ assert(bank.flags.witness&&bank.period===3);
+ assert.equal(scene(reload(bank)).title,'Przeładunek torfu');
+ if(clue!=='order')continue;
+ skip(s,20,2);assert(!s.flags.sleeveAsk&&!s.flags.harness);
+ RPG.setTime(s,RPG.at(20,20,30));
+ const missed=clone(s);RPG.advanceTime(missed,1);
+ const gone=clone(s);RPG.setTime(gone,RPG.at(20,21));
+ assert(!open(gone,'farewell'));
+ assert.match(scene(gone).text,/odjechał o dziewiątej/);
+ for(const key of ['ride','trailCart']){
+  assert(open(s,key)&&!open(missed,key)&&!open(gone,key),key);
+  const t=clone(s);step(t,key,20);
+  if(key==='trailCart')assert.equal(t.log.at(-1).check?.success,true);
+  assert(t.flags.witness&&t.period===3);
+  assert.equal(scene(t).title,'Przeładunek torfu');
+ }
+ const lost=clone(s);step(lost,'trailCart',1);
+ assert.equal(lost.log.at(-1).check?.success,false);
+ assert(lost.flags.lostCart&&!lost.flags.witness);
+}
+// I5. Samo zdobycie szkicu nie daje wiedzy potrzebnej do osobistej interwencji.
+{
+ const actions={priest:'prCall',milk:'jdMarks',tramp:'stRatchet'};
+ for(const {id} of RPG.heroes){
+  const s=prologue(id);
+  visit(s,'wyrzyk');step(s,'bootTalk');skip(s,19,0);step(s,'inquiry');
+  for(const studied of [false,true]){
+   const t=reload(s);
+   if(studied)step(t,'sketch');
+   skip(t,20,2);step(t,'ride');
+   assert(t.flags.witness&&!t.flags.retreat);
+   for(const action of Object.values(actions))assert.equal(has(t,action),studied&&action===actions[id],id+' '+action);
+   if(!studied)continue;
+   step(t,actions[id]);assert(t.flags.alert);
+   finish(t);assert.equal(t.fate,'uwięziony');
+  }
+ }
 }
 // Oznaczenia miejsc działają także przy powrotach inną drogą i po wczytaniu starego zapisu.
 {
@@ -2599,7 +3046,7 @@ for(const {id} of RPG.heroes){
  assert.equal(status(s,'prExplore'),undefined);
  step(s,'prExplore');
  assert.equal(status(s,'prForge'),false);
- steps(s,'prForge','prHouse');
+ steps(s,'prForge','prExplore','prHouse');
  playTo(s,'recap');RPG.advance(s);step(s,'mapa');
  assert.equal(status(s,'plebania'),true);
  assert.equal(status(s,'kuznia'),true);
@@ -2672,7 +3119,56 @@ assert.deepEqual(Object.keys(scenes).filter(id=>!seen.has(id)),[]);
  assert.equal(scene(t).face,51);
  step(t,'prForge');
  assert.equal(t.log.at(-1).reply[0],2);
+ assert.equal(t.node,'prSmith');
+ assert.equal(scene(t).face,2);
+ step(t,'prExplore');
  assert.equal(scene(t).face,51);
+}
+{
+ const start=playTo(RPG.start('priest'),'prHouse');
+ step(start,'prExplore');
+ // A5 → I1. Antoni dowiaduje się o skupie z odpowiedzi Hanki, nie z samej wizyty.
+ for(const path of ['ominiecie','wyjscie','odpowiedz','pytanie']){
+  const s=reload(start);
+  if(path!=='ominiecie'){
+   step(s,'prForge');
+   assert.equal(s.node,'prSmith');
+   assert.equal(s.time-start.time,40);
+   assert.match(s.log.at(-1).result,/chłop.*drutu/);
+   assert(!s.relations.Hanka&&open(s,'prWireAsk')&&open(s,'prWireAnswer'));
+   if(path==='odpowiedz')step(s,'prWireAnswer');
+   if(path==='pytanie')step(s,'prWireAsk');
+   const before=s.time;
+   steps(s,'prExplore','prHouse','prExplore','prSmith');
+   assert.equal(s.time,before);
+   assert.equal(open(reload(s),'prWireAsk'),path!=='pytanie');
+   assert.equal(open(s,'prWireAnswer'),path!=='odpowiedz');
+   assert.equal(s.relations.Hanka||0,path==='odpowiedz'?1:0);
+   step(s,'prExplore');
+  }
+  steps(s,'prHouse','prSupper','prNight','prMorning');
+  assert.equal(scene(s).choices.some(c=>!c.locked&&/częściami maszyn/.test(c.label)),path==='pytanie');
+  step(s,/odczytam ogłoszenia/);enterVillage(s);visit(s,'kuznia');
+  assert.equal(open(reload(s),'prWireAsk'),path!=='pytanie');
+  assert.equal(open(s,'prWireAnswer'),path!=='odpowiedz');
+  if(path!=='pytanie')step(s,'prWireAsk');
+  if(path!=='odpowiedz')step(s,'prWireAnswer');
+  step(s,'prWireShow');
+  assert(s.items.includes('Wtyczka w pudełku'));
+  assert.match(s.log.find(l=>l.topic==='prWireAsk').result,/Wyrzyk/);
+  const late=reload(s);
+  skip(late,17,0);visit(late,'plac');step(late,'prWireParents');
+  assert.match(late.log.at(-1).result,/składkę na most/);
+  assert(!late.items.includes('Wtyczka w pudełku')&&!open(reload(late),'prWireParents'));
+  visit(late,'kuznia');assert.match(scene(late).text,/matki wybierają sprzączki/);
+  visit(s,'plac');step(s,'prWireParents');
+  assert(!s.items.includes('Wtyczka w pudełku')&&!open(reload(s),'prWireParents'));
+  visit(s,'kuznia');
+  assert.match(scene(s).text,/matki wybierają sprzączki/);
+  assert.equal(s.relations.Hanka,1);
+  assert(!has(s,'prWireAsk')&&!has(s,'prWireAnswer')&&!has(s,'prWireShow'));
+  assert.equal(s.log.filter(l=>l.topic==='prForge').length,path==='ominiecie'?0:1);
+ }
 }
 {
  const s=prologue('milk');
