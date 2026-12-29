@@ -1,6 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
-const modal=$('modal'),panel=$('heroes'),key='wilcze.doly.demo.5';
+const testMode=new URLSearchParams(location.search).get('test')==='1';
+const modal=$('modal'),panel=$('heroes'),key=testMode?'wilcze.doly.test.1':'wilcze.doly.demo.5';
 // Numery rozmówców w zapisach i dzienniku pozostają stałe.
 const artwork={2:78,3:80,9:79};
 function pic(face){
@@ -26,9 +27,10 @@ const speakerName=face=>(face===36||face===77)&&(s.flags.prMeet||s.flags.prSuret
 const faceStyle=id=>'<span class="mini" aria-hidden="true" style="'+portraitStyle(id)+'"></span>';
 let invalid=false;
 try{
- const raw=localStorage.getItem(key)??localStorage.getItem('wilcze.doly.demo.4')??localStorage.getItem('wilcze.doly.demo.3')??localStorage.getItem('wilcze.doly.demo.2');
+ const raw=localStorage.getItem(key)??(testMode?null:localStorage.getItem('wilcze.doly.demo.4')??localStorage.getItem('wilcze.doly.demo.3')??localStorage.getItem('wilcze.doly.demo.2'));
  if(raw!==null&&raw!=='null'){
   s=RPG.restore(JSON.parse(raw));
+  if(s&&!testMode)delete s.forceSuccess;
   invalid=!s;
  }
 }catch(error){
@@ -78,7 +80,11 @@ panel.onclick=e=>{const el=e.target.closest('.hero');if(el)select(Number(el.data
 $('prev').onclick=()=>select(selected-1);$('after').onclick=()=>select(selected+1);
 $('start').onclick=()=>{
  if(invalid)return show('invalid');
- if(!s){s=startPrologue(RPG.heroes[selected].id);lastAction=performance.now();draw()}
+ if(!s){
+  s=startPrologue(RPG.heroes[selected].id);
+  if(testMode)s.forceSuccess=true;
+  lastAction=performance.now();draw();
+ }
 };
 function meter(title,v,max,sym,tint){
  return '<div class="readout '+(v<=3?'low':'')+'" style="--tint:var(--'+tint+');--value:'+100*v/max+'%">'+icon(sym)+'<span><small>'+title+'</small>'+v+'/'+max+'<i><b></b></i></span></div>';
@@ -98,7 +104,7 @@ function options(event){
  return event.choices.map((c,i)=>{
   const t=c.test,bonus=t&&owns(s,t[2]),chance=t?RPG.chance(s,t):0;
   let info=t?'<span class="oddsTag" title="'+RPG.stats[t[0]]+' · próg '+t[1]+(bonus?' · '+escapeHTML(t[2])+' +3':'')+'">'+dice+labels[t[0]]+' '+chance+'%</span>':'';
-  if(c.cost)info+='<span>'+duration(c.cost)+(t&&c.failCost!=null&&c.failCost!==c.cost?' · porażka '+duration(c.failCost):'')+'</span>';
+  if(c.cost)info+='<span>'+duration(c.cost)+(t&&!s.forceSuccess&&c.failCost!=null&&c.failCost!==c.cost?' · porażka '+duration(c.failCost):'')+'</span>';
   if(c.used)info='✓';
   const visited=RPG.visitStatus(s,c);
   const note=visited===undefined?'':visited?'<span class="visit seen">Odwiedzono</span>':'<span class="visit">Jeszcze nie odwiedzono</span>';
@@ -107,7 +113,7 @@ function options(event){
 }
 function rollInfo(c){
  if(!c)return '';
- return '<div class="odds">'+dice+'<strong class="'+(c.success?'good':'bad')+'">'+(c.success?'Sukces':'Porażka')+'</strong><small>'+RPG.stats[c.stat]+' · '+c.roll+(c.mod<0?' − ':' + ')+Math.abs(c.mod)+' = '+(c.mod+c.roll)+' · próg '+c.dc+(c.roll===1||c.roll===20?' · rzut naturalny':'')+'</small></div>';
+ return '<div class="odds">'+dice+'<strong class="'+(c.success?'good':'bad')+'">'+(c.success?'Sukces':'Porażka')+'</strong><small>'+RPG.stats[c.stat]+' · '+c.roll+(c.mod<0?' − ':' + ')+Math.abs(c.mod)+' = '+(c.mod+c.roll)+' · próg '+c.dc+(c.forced?' · wymuszony sukces':c.roll===1||c.roll===20?' · rzut naturalny':'')+'</small></div>';
 }
 function changes(l){
  let rows=[];
@@ -200,12 +206,15 @@ function draw(){
  document.body.dataset.light=picking?'menu':hour<6||hour>=19?'night':hour<8?'dawn':hour>=16?'dusk':'day';
  $('picker').hidden=!picking;$('play').hidden=picking;
  window.scrollTo(0,0);
- if(picking){select(selected);return}
+ if(picking){
+  if(testMode)document.querySelector('#picker .subtitle').textContent='Tryb testowy · Wybierz postać';
+  select(selected);return;
+ }
  const h=hero(),l=s.log.at(-1),end=s.phase==='end',result=s.phase==='result';
  $('profile').innerHTML=(s.flags.impostor?faceStyle(36):'<img alt="" src="'+pic(heroFace())+'">')+'<div><strong>'+h.name+'</strong><small>'+h.role+' · '+escapeHTML(zl(s.money))+'</small></div>';
  $('meters').innerHTML=meter('Życie',s.hp,h.maxHp,'heart','hp')+meter('Poczytalność',s.san,h.maxSan,'eye','san');
  $('meters').ariaLabel='Życie '+s.hp+' z '+h.maxHp+', poczytalność '+s.san+' z '+h.maxSan+'. Zasady';
- $('day').textContent=end?'Wilcze Doły · Demo':sceneName(s.node);
+ $('day').textContent=(end?'Wilcze Doły · Demo':sceneName(s.node))+(testMode?(s.forceSuccess?' · Testy 100%':' · Testy losowe'):'');
  drawClock();
  const recap=s.phase==='recap';
  $('scene').hidden=recap;$('recap').hidden=!recap;
@@ -304,9 +313,14 @@ function show(page){
  }else if(page==='saveError'){
   body=heading('Nie udało się zapisać gry')+'<p>Możesz grać dalej, ale po odświeżeniu strony możesz utracić postępy.</p>'+action('Rozumiem','close');
  }else if(page==='confirm'){
-  body=heading('Zacząć od nowa?')+'<p>Utracisz bieżący zapis dema wraz z dziennikiem.</p>'+action('Wybierz postać','reset')+action('Wróć do gry','close');
+  body=heading('Zacząć od nowa?')+'<p>'+(testMode?'Usuniesz tylko zapis testowy.':'Utracisz bieżący zapis dema wraz z dziennikiem.')+'</p>'+action('Wybierz postać','reset')+action('Wróć do gry','close');
  }else{
-  body=heading('Wilcze Doły')+'<div class="eyebrow">Demo · Prolog i rozdział I</div>'+action(s?'Wróć do gry':'Wybór postaci','close')+(s?action('Karta postaci','profile'):'')+action('Jak grać','rules')+(s?action('Nowa gra',s.phase==='end'?'reset':'confirm'):'')+'<p>'+(writable?'Demo zapisuje się automatycznie w tej przeglądarce, osobno od pełnej gry.':'Zapis w tej przeglądarce jest niedostępny.')+'</p>';
+  body=heading('Wilcze Doły')+'<div class="eyebrow">'+(testMode?'Tryb testowy · osobny zapis':'Demo · Prolog i rozdział I')+'</div>'+action(s?'Wróć do gry':'Wybór postaci','close');
+  if(testMode){
+   if(s)body+=action(s.forceSuccess?'Przywróć losowe rzuty':'Wymuś sukces testów','toggleRolls');
+   body+='<p>W nowej grze każdy rzut daje 20, także ukryty. Zmiana w menu dotyczy tylko przyszłych rzutów.</p>';
+  }
+  body+=(s?action('Karta postaci','profile'):'')+action('Jak grać','rules')+(s?action('Nowa gra',s.phase==='end'?'reset':'confirm'):'')+'<p>'+(writable?'Demo zapisuje się automatycznie w tej przeglądarce, osobno od pełnej gry.':'Zapis w tej przeglądarce jest niedostępny.')+'</p>';
  }
  $('content').innerHTML=body;
  if(!modal.open)modal.showModal();
@@ -322,6 +336,7 @@ document.addEventListener('click',e=>{
  const a=e.target.closest('[data-act]')?.dataset.act;
  if(!a)return;
  if(a==='close')modal.close();
+ else if(a==='toggleRolls'&&testMode&&s){s.forceSuccess=!s.forceSuccess;modal.close();draw()}
  else if(a==='restart'){modal.close();invalid=false;$('start').click()}
  else if(a==='reset'){modal.close();s=null;save();draw()}
  else if(a==='next'||/^\d+$/.test(a))play(a);

@@ -2258,6 +2258,34 @@ for(const id of ['milk','tramp','priest']){
  playTo(skip,'prSunday');
  assert.doesNotMatch(scene(skip).text,/zeszyt|ołówek|obiecał/);
 }
+{
+ const s=RPG.start('priest');
+ const test=[0,14];
+ assert.equal(RPG.chance(s,test),50);
+ assert(!RPG.checkRoll(s,test,1).success);
+ s.forceSuccess=true;
+ while(s.time<RPG.at(14,20))step(s,/^Zaczekam/);
+ step(s,'prMusic');
+ const random=math.random;
+ try{
+  math.random=()=>0;
+  assert.match(scene(s).text,/fałszywe nuty/);
+  step(s,'prListenTune');
+  assert(open(s,'prEnterParty')&&s.hidden.prEar&&s.hidden.prTune);
+  const normal=reload(s);
+  assert(normal.forceSuccess);
+  normal.forceSuccess=false;
+  assert.equal(RPG.chance(normal,test),50);
+  step(normal,'prEnterParty',1);
+  assert(!normal.flags.prInside&&normal.hidden.prTune);
+  assert.equal(RPG.chance(s,test),100);
+  step(s,'prEnterParty',1);
+  assert(s.flags.prInside&&s.log.at(-1).check.forced);
+  assert.equal(s.log.at(-1).check.roll,20);
+  steps(s,'prPiano','prMemory','prGlass','prDoubt','prOffer',1,1);
+  assert(reload(s).flags.impostor);
+ }finally{math.random=random}
+}
 function piano(s){
  while(s.time<RPG.at(14,20))step(s,/^Zaczekam/);
  step(s,'prMusic');

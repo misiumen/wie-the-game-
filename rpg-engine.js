@@ -254,17 +254,19 @@ const RPG = (() => {
   }
 
   function chance(s, test) {
-    if (!test) return 100;
+    if (!test || s.forceSuccess) return 100;
     const { dc, mod } = parameters(s, test);
     // Naturalna 1 zawsze przegrywa, naturalna 20 zawsze wygrywa.
     return clamp(21 + mod - dc, 1, 19) * 5;
   }
 
-  function checkRoll(s, test, roll = 1 + Math.floor(Math.random() * 20)) {
+  function checkRoll(s, test, roll) {
+    if (s.forceSuccess) roll = 20;
+    else if (roll === undefined) roll = 1 + Math.floor(Math.random() * 20);
     if (!Number.isInteger(roll) || roll < 1 || roll > 20) throw new RangeError("Rzut spoza zakresu k20");
     const { stat, dc, mod } = parameters(s, test);
     const success = roll === 20 || (roll !== 1 && roll + mod >= dc);
-    return { stat, dc, roll, mod, success };
+    return { stat, dc, roll, mod, success, ...(s.forceSuccess ? {forced:true} : {}) };
   }
 
   function choose(s, scene, index, roll, amount) {
